@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: core-${{ github.ref }}
@@ -16,7 +17,7 @@ concurrency:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -34,6 +35,37 @@ jobs:
           php-version: '8.4'
           coverage: none
           tools: phpunit:12
+      - name: Check offline and corrupted downloads
+        run: node --test ci/runtime.test.mjs
+      - name: Use the verified Core CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runtime="$RUNNER_TEMP/cli"
+          mkdir -m 700 "$runtime" "$runtime/bin" "$runtime/etc" "$runtime/scan"
+          status=0
+          bash ci/fetch-core-cli.sh "$runtime" || status=$?
+          unset GH_TOKEN
+          if [[ "$status" == 75 ]]; then
+            bash ci/build-runtime.sh
+          elif [[ "$status" == 0 ]]; then
+            echo 'extension=pdo_mysql.so' >> "$runtime/etc/php.ini"
+            echo "$runtime/bin" >> "$GITHUB_PATH"
+            echo "PHPRC=$runtime/etc/php.ini" >> "$GITHUB_ENV"
+            echo "PHP_INI_SCAN_DIR=$runtime/scan" >> "$GITHUB_ENV"
+          else
+            exit "$status"
+          fi
+      - name: Verify the PHP version and driver
+        run: |
+          php -r '
+            if (PHP_VERSION !== "8.4.28" || phpversion("mysqlnd") !== "mysqlnd 8.4.28"
+                || !in_array("mysql", PDO::getAvailableDrivers(), true)
+                || !in_array("sqlite", PDO::getAvailableDrivers(), true)) {
+                exit(1);
+            }
+          '
+          php -n -r 'exit(extension_loaded("pdo_mysql") ? 1 : 0);'
       - name: Check UI and Core
         run: |
           pnpm --filter @kampilo/ui types:check
