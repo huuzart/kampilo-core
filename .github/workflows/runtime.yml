@@ -1,22 +1,19 @@
 name: Core runtime
 on:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/runtime.yml
-      - ci/build-runtime.sh
   workflow_dispatch:
+  schedule:
+    - cron: '23 7 * * 1'
 
 permissions:
   contents: read
 
 concurrency:
-  group: core-runtime-${{ github.ref }}
+  group: core-runtime-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   runtime:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -40,3 +37,20 @@ jobs:
           path: ${{ runner.temp }}/core-cli/
           retention-days: 90
           if-no-files-found: error
+
+  freshness:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24.19.0'
+          package-manager-cache: false
+      - name: Check the exact runtime artifact and its expiry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node ci/runtime-expiry.mjs --require-fresh

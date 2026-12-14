@@ -1,10 +1,9 @@
 name: Kampilo Core
 on:
   push:
-    branches: [main]
+    branches: [main, codex/public-core-ci]
   pull_request:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,6 +25,12 @@ jobs:
         with:
           node-version: '24.19.0'
           package-manager-cache: false
+      - name: Check the published source boundary
+        run: node ci/check-public-source.mjs
+      - name: Verify the pinned runtime metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node ci/runtime-expiry.mjs
       - name: Install dependencies
         run: |
           npm install --global pnpm@11.19.0
@@ -71,5 +76,7 @@ jobs:
           pnpm --filter @kampilo/ui types:check
           pnpm --filter @kampilo/core types:check
           pnpm --filter @kampilo/ui test
+      - name: Build the published Core frontend
+        run: pnpm --filter @kampilo/core build
       - name: Test rich text
         run: phpunit --no-configuration --bootstrap tests/bootstrap.php apps/core/tests/Unit/RichTextDocumentTest.php
