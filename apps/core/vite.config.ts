@@ -13,6 +13,9 @@ export default defineConfig({
     build: {
         lib: {
             entry: {
+                'organisation-app-access': source('pages/organisation-app-access.tsx'),
+                'permission-catalogue': source('pages/permission-catalogue.tsx'),
+                'dashboard': source('pages/dashboard.tsx'),
                 workspace: source('pages/workspace.tsx'),
                 'app-launcher': source('pages/app-launcher.tsx'),
                 inbox: source('pages/inbox.tsx'),

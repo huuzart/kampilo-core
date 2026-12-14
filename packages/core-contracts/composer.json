@@ -1,0 +1,16 @@
+{
+  "name": "kampilo/core-contracts",
+  "description": "Neutral Kampilo execution and platform contracts",
+  "version": "1.9.0",
+  "type": "library",
+  "require": {
+    "php": "^8.4",
+    "lcobucci/jwt": "5.6.2",
+    "ext-mbstring": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "Kampilo\\Contracts\\": "src/"
+    }
+  }
+}

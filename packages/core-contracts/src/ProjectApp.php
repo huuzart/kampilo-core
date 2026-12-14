@@ -1,0 +1,32 @@
+<?php
+
+namespace Kampilo\Contracts;
+
+/** Trusted app metadata. Management permissions never imply a project data action. */
+final readonly class ProjectApp
+{
+    /** @param array<string,array{label:string,actions:array<string,string>}> $roles
+     * @param  list<string>  $archiveActions
+     * @param  array<string,array{label:string,action:string,group:'work'|'reports',requires?:list<string>}>  $destinations  Keyed by named web route.
+     * @param  array<string,array{label:string,action:string}>  $settings  Keyed by named organisation web route.
+     */
+    public function __construct(
+        public string $id,
+        public string $slug,
+        public string $name,
+        public string $open,
+        public string $manageRoles,
+        public string $delegateAll,
+        public string $archiveRead,
+        public array $roles,
+        public array $archiveActions = [],
+        public array $destinations = [],
+        public array $settings = [],
+    ) {}
+
+    /** @return array<string,string> */
+    public function rolePermissions(): array
+    {
+        return array_replace([], ...array_column($this->roles, 'actions'));
+    }
+}

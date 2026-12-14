@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Http;
+
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Kampilo\Contracts\ExecutionContext;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
+
+final class ApiProblems
+{
+    public static function render(Throwable $error, Request $request): ?JsonResponse
+    {
+        if (! $request->is('api/*')) {
+            return null;
+        }
+        $status = match (true) {
+            $error instanceof ValidationException => 422,
+            $error instanceof AuthenticationException => 401,
+            $error instanceof HttpExceptionInterface => $error->getStatusCode(),
+            default => 500,
+        };
+        [$code, $title] = match ($status) {
+            401 => ['authentication_required', 'Geldige authenticatie is vereist.'],
+            403 => ['operation_denied', 'Deze handeling is niet toegestaan.'],
+            404 => ['resource_unavailable', 'Deze bron is niet beschikbaar.'],
+            409 => ['operation_conflict', 'Deze handeling geeft een conflict.'],
+            412 => ['version_conflict', 'De versie is gewijzigd.'],
+            422 => ['validation_failed', 'Controleer de invoer.'],
+            428 => ['precondition_required', 'Een versievoorwaarde is vereist.'],
+            429 => ['rate_limited', 'Probeer later opnieuw.'],
+            default => ['service_error', 'De handeling kan nu niet worden uitgevoerd.'],
+        };
+        $context = $request->attributes->get('kampilo.context');
+        if ($context instanceof ExecutionContext && $error instanceof HttpExceptionInterface && $status === 403 && $error->getMessage() === 'recent_mfa_required') {
+            $code = 'recent_mfa_required';
+            $title = 'Bevestig MFA opnieuw via je accountbeveiliging voordat je deze handeling uitvoert.';
+        }
+
+        return response()->json([
+            'type' => 'urn:kampilo:problem:'.$code,
+            'title' => $title, 'status' => $status, 'code' => $code,
+            'request_id' => $context instanceof ExecutionContext ? $context->requestId : (string) Str::uuid(),
+        ], $status, ['Content-Type' => 'application/problem+json', 'Cache-Control' => 'private, no-store']);
+    }
+}
