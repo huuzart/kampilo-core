@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Tenancy\TestTenantHosts;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,7 +27,17 @@ final class CanonicalHost
 
         $host = strtolower($parts[1]);
         if ($host !== parse_url($root, PHP_URL_HOST)) {
-            return $this->refused(400);
+            // Unknown host cannot become a tenant merely because DNS points at this server.
+            if (! filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME)
+                || (isset($parts[2]) && $parts[2] !== '443')
+                || $request->is('install', 'install/*', 'api/v1/instance/*', 'welcome/*', 'invitations/*')) {
+                return $this->refused(400);
+            }
+            $selected = app(TestTenantHosts::class)->organisation($host);
+            if ($selected === null) {
+                return $this->refused(400);
+            }
+            $request->attributes->set('kampilo.host_organisation_id', $selected);
         }
 
         return $next($request);

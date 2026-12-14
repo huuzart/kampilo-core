@@ -5,7 +5,7 @@ set -euo pipefail
 for spec in "$@"; do
     [[ "$spec" == core || "$spec" =~ ^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*(,[a-z][a-z0-9-]*)*$ ]] || exit 2
 done
-export APP_ENV=testing APP_URL=http://localhost BCRYPT_ROUNDS=4 CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array
+export KAMPILO_ORGANISATION_MANAGEMENT=local APP_ENV=testing APP_URL=http://localhost BCRYPT_ROUNDS=4 CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array
 export DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=kampilo_ci_core DB_USERNAME=kampilo_ci
 APP_KEY="base64:$(openssl rand -base64 32)"
 DB_PASSWORD=$(openssl rand -hex 24)

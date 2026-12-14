@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Identity\Access\OriginalOwnerBootstrap;
 use App\Models\User;
 use App\Tenancy\OrganisationAccess;
 use Closure;
@@ -18,6 +19,9 @@ class OrganisationWebContext
         $actor = $request->user();
         $id = $request->route('organisation');
         abort_unless($actor instanceof User && is_string($id), 404);
+        if ($request->bearerToken() === null) {
+            app(OriginalOwnerBootstrap::class)->initialize($actor, $id);
+        }
         $organisation = app(OrganisationAccess::class)->resolve($actor, $id);
         $request->attributes->set('kampilo.context', new ExecutionContext($actor->id, $id, (string) Str::uuid()));
         $request->attributes->set('kampilo.organisation', $organisation->organisation());

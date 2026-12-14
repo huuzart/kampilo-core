@@ -1,0 +1,22 @@
+[
+    {
+        "id": "kampilo.rental",
+        "name": "Rental fixture",
+        "version": "1.0.0",
+        "namespace": "Kampilo\\RentalFixture\\",
+        "provider": "Kampilo\\RentalFixture\\RentalServiceProvider",
+        "directory": "rental",
+        "navigation": {},
+        "dependencies": {}
+    },
+    {
+        "id": "kampilo.future",
+        "name": "Future approved fixture",
+        "version": "1.0.0",
+        "namespace": "Kampilo\\FutureFixture\\",
+        "provider": "Kampilo\\FutureFixture\\FutureServiceProvider",
+        "directory": "future",
+        "navigation": {},
+        "dependencies": {}
+    }
+]

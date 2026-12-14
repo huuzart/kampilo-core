@@ -4,6 +4,7 @@ namespace App\Contacts;
 
 use App\Concerns\PasswordValidationRules;
 use App\Identity\Access\AccessManagement;
+use App\Identity\Access\OriginalOwnerBootstrap;
 use App\Models\User;
 use App\Security\AccessPolicy;
 use App\Security\PrivilegedMfa;
@@ -185,7 +186,7 @@ final class ContactInvitations
             ->join('organisation_roles as role', fn ($j) => $j->on('role.organisation_id', '=', 'assignment.organisation_id')->on('role.id', '=', 'assignment.role_id'))
             ->join('identity_access_receipts as proof', fn ($j) => $j->on('proof.organisation_id', '=', 'role.organisation_id')->on('proof.resource_public_id', '=', 'role.public_id'))
             ->where('member.organisation_id', $organisationId)->where('member.id', $membershipId)->where('member.status', 'active')->where('link.status', 'active')
-            ->where('role.status', 'active')->where('role.type', 'system')->where('role.is_protected', true)->where('role.system_type', 'tenant_super_admin')->where('proof.operation', 'tenant_owner.bootstrap_consumed')->exists();
+            ->where('role.status', 'active')->where('role.type', 'system')->where('role.is_protected', true)->where('role.system_type', 'tenant_super_admin')->where('proof.operation', OriginalOwnerBootstrap::CONSUMED)->exists();
     }
 
     private function currentIssuer(stdClass $invitation, stdClass $contact): ExecutionContext

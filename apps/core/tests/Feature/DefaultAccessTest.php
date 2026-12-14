@@ -16,6 +16,7 @@ final class DefaultAccessTest extends TestCase
 
     public function test_default_binding_blocks_even_an_active_membership(): void
     {
+        config(['control_onboarding.management' => 'control']);
         $user = User::factory()->create();
         $org = Organisation::query()->create(['name' => 'Example']);
         Membership::query()->create(['organisation_id' => $org->id, 'user_id' => $user->id, 'status' => 'active']);
@@ -25,6 +26,6 @@ final class DefaultAccessTest extends TestCase
         $this->assertFalse($policy->allows($org->id, 'example.app'));
         $this->assertNull($policy->source($org->id, 'example.app'));
         $this->actingAs($user)->getJson('/organisations/'.$org->id)->assertForbidden();
-        $this->getJson('/organisations')->assertExactJson(['organisations' => []]);
+        $this->getJson('/organisations')->assertJsonPath('organisations.0.status', 'license_blocked');
     }
 }

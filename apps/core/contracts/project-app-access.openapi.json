@@ -1,0 +1,338 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Kampilo centrale app-toegang",
+        "version": "0.1.0"
+    },
+    "security": [
+        {
+            "bearerAuth": []
+        }
+    ],
+    "paths": {
+        "/api/v1/organisations/{organisation}/settings/app-access": {
+            "parameters": [
+                {
+                    "name": "organisation",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            ],
+            "get": {
+                "operationId": "core.projectAppAccess.list",
+                "parameters": [
+                    {
+                        "name": "app",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100,
+                            "pattern": "^kampilo\\.[a-z][a-z0-9-]*$"
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": ["user", "group"]
+                        }
+                    },
+                    {
+                        "name": "after",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Gegevens",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "apps": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string",
+                                                        "maxLength": 100,
+                                                        "pattern": "^kampilo\\.[a-z][a-z0-9-]*$"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "available": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "name",
+                                                    "available"
+                                                ]
+                                            }
+                                        },
+                                        "items": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "kind": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "user",
+                                                            "group"
+                                                        ]
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "enabled": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "version": {
+                                                        "type": "integer",
+                                                        "minimum": 0
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "kind",
+                                                    "label",
+                                                    "enabled",
+                                                    "version"
+                                                ]
+                                            }
+                                        },
+                                        "next": {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "nullable": true
+                                        },
+                                        "organisation": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": ["id", "name"]
+                                        },
+                                        "kind": {
+                                            "type": "string",
+                                            "enum": ["user", "group"]
+                                        },
+                                        "selectedApp": {
+                                            "type": "string",
+                                            "maxLength": 100,
+                                            "pattern": "^kampilo\\.[a-z][a-z0-9-]*$",
+                                            "nullable": true
+                                        }
+                                    },
+                                    "required": [
+                                        "apps",
+                                        "items",
+                                        "next",
+                                        "organisation",
+                                        "kind",
+                                        "selectedApp"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Geldige authenticatie vereist",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectAccessProblem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Actueel recht of recente MFA ontbreekt",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectAccessProblem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Niet beschikbaar voor deze organisatie",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectAccessProblem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Ongeldige invoer",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectAccessProblem"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "operationId": "core.projectAppAccess.set",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "app": {
+                                        "type": "string",
+                                        "maxLength": 100,
+                                        "pattern": "^kampilo\\.[a-z][a-z0-9-]*$"
+                                    },
+                                    "kind": {
+                                        "type": "string",
+                                        "enum": ["user", "group"]
+                                    },
+                                    "subject": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "enabled": {
+                                        "type": "boolean"
+                                    },
+                                    "version": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                    }
+                                },
+                                "required": [
+                                    "app",
+                                    "kind",
+                                    "subject",
+                                    "enabled",
+                                    "version"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Toekenning opgeslagen"
+                    },
+                    "401": {
+                        "description": "Geldige authenticatie vereist",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectAccessProblem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Actueel recht of recente MFA ontbreekt",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectAccessProblem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Niet beschikbaar voor deze organisatie",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectAccessProblem"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Verouderde versie",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectAccessProblem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Ongeldige invoer",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectAccessProblem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer"
+            }
+        },
+        "schemas": {
+            "ProjectAccessProblem": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "title", "status", "code", "request_id"],
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "pattern": "^urn:kampilo:problem:"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            }
+        }
+    }
+}

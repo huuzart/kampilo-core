@@ -94,13 +94,13 @@ export function StatusPill({
 }
 
 export type ReleaseMetadata = {
-    application: 'core';
+    application: 'core' | 'control';
     version: string;
     commit: string | null;
 };
 
 export function ReleaseVersion({ release }: { release: ReleaseMetadata }) {
-    const application = 'Core';
+    const application = release.application === 'control' ? 'Control' : 'Core';
 
     return (
         <div className="space-y-1 text-xs leading-relaxed text-muted-foreground">

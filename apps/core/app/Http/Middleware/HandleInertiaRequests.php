@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Apps\WorkspaceNavigation;
 use App\Http\ProjectRoleConfirmation;
 use App\Models\User;
+use App\Organisations\OrganisationProvisioning;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -45,6 +46,7 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'navigation' => fn () => app(WorkspaceNavigation::class)->forRequest($request),
             'navigationSection' => fn () => app(WorkspaceNavigation::class)->selectionForRequest($request),
+            'provisioning' => fn () => ['canCreate' => $request->user() instanceof User && app(OrganisationProvisioning::class)->canCreate($request->user())],
             'organisationContext' => fn () => $request->attributes->get('kampilo.organisation'),
             'release' => $request->user() || ($request->isMethod('GET') && $request->routeIs('login')) ? [
                 'application' => config('version.application'),

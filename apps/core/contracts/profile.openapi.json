@@ -1,0 +1,775 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Kampilo core — own account settings",
+        "version": "1.0.0",
+        "description": "Implemented own-account operations on browser sessions. Request application/json. Cookie login, CSRF and recent password confirmation for writes; no bearer/OAuth or tenant-wide account directory. The authenticated account is the only selector. Address/phone are projected only on this owner endpoint, not shared navigation props. Read-only rights and preferences explicitly separate assigned role grants from current app/license/resource authorization. Web Push is not implemented; no push write operation is exposed. Browser navigation renders text/html via Inertia; JSON requests return the owner projection. Cookie authentication and CSRF apply independently of representation. No bearer access is exposed."
+    },
+    "paths": {
+        "/settings/profile": {
+            "get": {
+                "operationId": "core.account.profile.read",
+                "security": [
+                    {
+                        "session": []
+                    }
+                ],
+                "description": "Read the authenticated account. Query selectors such as user_id are refused; cannot read another account.",
+                "responses": {
+                    "200": {
+                        "description": "Own account fields and verification state.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProfileResponse"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Initial Inertia browser document. Business field invariants are tested on the separate application/json projection."
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Input ontbreekt, is ongeldig of bevat onbekende/verboden velden.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": ["message", "errors"],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "302": {
+                        "description": "Browser redirect to profile after save, or authentication/verification flow when required; no JSON profile body.",
+                        "headers": {
+                            "Location": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "format": "uri-reference"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "core.account.profile.update",
+                "security": [
+                    {
+                        "session": []
+                    }
+                ],
+                "description": "Use the same validation and owner operation as the UI. All contact fields are required. A changed email is marked unverified and must be verified again. Rights/MFA/password/user IDs/profile_incomplete are not writable here.",
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-CSRF-TOKEN",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Current session CSRF token obtained through the browser login flow."
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ProfileInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Saved owner profile; UI and API share the same operation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProfileResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Missing or invalid session CSRF token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Input ontbreekt, is ongeldig of bevat onbekende/verboden velden.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": ["message", "errors"],
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "423": {
+                        "description": "Recent password confirmation required (15 minutes).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "302": {
+                        "description": "Browser redirect to profile after save, or authentication/verification flow when required; no JSON profile body.",
+                        "headers": {
+                            "Location": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "format": "uri-reference"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/settings/rights": {
+            "get": {
+                "operationId": "core.account.rights.read",
+                "security": [
+                    {
+                        "session": []
+                    }
+                ],
+                "description": "Current own active memberships, roles and assigned grants. Another actor cannot be selected. App installation, activation, entitlements, resource and field policies still apply to every operation.",
+                "responses": {
+                    "200": {
+                        "description": "Current own account projection.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": ["data"],
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": ["organisationAccess"],
+                                            "properties": {
+                                                "organisationAccess": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "additionalProperties": false,
+                                                        "required": [
+                                                            "id",
+                                                            "name",
+                                                            "roles",
+                                                            "permissions",
+                                                            "status"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string",
+                                                                "format": "uuid"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "roles": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "permissions": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "status": {
+                                                                "const": "active"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Initial Inertia browser document. Business field invariants are tested on the separate application/json projection."
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Verified account required.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unknown query selectors refused.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/settings/bank": {
+            "get": {
+                "operationId": "core.account.bank.read",
+                "security": [
+                    {
+                        "session": []
+                    }
+                ],
+                "description": "Capability status only. Bank data is not stored on the global account. No bank reads/writes are implemented.",
+                "responses": {
+                    "200": {
+                        "description": "Current own account projection.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": ["data"],
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": [
+                                                "available",
+                                                "scope",
+                                                "code"
+                                            ],
+                                            "properties": {
+                                                "available": {
+                                                    "const": false
+                                                },
+                                                "scope": {
+                                                    "const": "organisation"
+                                                },
+                                                "code": {
+                                                    "const": "BANK_CAPABILITY_NOT_INSTALLED"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Initial Inertia browser document. Business field invariants are tested on the separate application/json projection."
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Verified account required.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unknown query selectors refused.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/settings/preferences": {
+            "get": {
+                "operationId": "core.account.preferences.read",
+                "security": [
+                    {
+                        "session": []
+                    }
+                ],
+                "description": "Links only to own currently authorized organisation notification preferences. Existing scoped notification-preferences API owns email preference writes. Push is unavailable and disabled; browser theme remains a non-business local preference.",
+                "responses": {
+                    "200": {
+                        "description": "Current own account projection.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": ["data"],
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": [
+                                                "organisationPreferences",
+                                                "push"
+                                            ],
+                                            "properties": {
+                                                "organisationPreferences": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "additionalProperties": false,
+                                                        "required": [
+                                                            "id",
+                                                            "name",
+                                                            "href"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string",
+                                                                "format": "uuid"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "href": {
+                                                                "type": "string",
+                                                                "pattern": "^/organisations/[0-9a-f-]+/notification-preferences$"
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "push": {
+                                                    "type": "object",
+                                                    "additionalProperties": false,
+                                                    "required": [
+                                                        "available",
+                                                        "enabled",
+                                                        "code"
+                                                    ],
+                                                    "properties": {
+                                                        "available": {
+                                                            "const": false
+                                                        },
+                                                        "enabled": {
+                                                            "const": false
+                                                        },
+                                                        "code": {
+                                                            "const": "WEB_PUSH_NOT_IMPLEMENTED"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "Initial Inertia browser document. Business field invariants are tested on the separate application/json projection."
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Verified account required.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unknown query selectors refused.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "session": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "kampilo_core_session",
+                "description": "Host-only Fortify browser session. No browser bearer token stored in localStorage."
+            }
+        },
+        "schemas": {
+            "ProfileInput": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "name",
+                    "first_name",
+                    "address_street",
+                    "address_number",
+                    "address_postal_code",
+                    "address_city",
+                    "address_country",
+                    "phone",
+                    "email"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "first_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "address_street": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                    },
+                    "address_number": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 30
+                    },
+                    "address_postal_code": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 30
+                    },
+                    "address_city": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "address_country": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                    },
+                    "phone": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                    },
+                    "email": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255,
+                        "format": "email"
+                    }
+                }
+            },
+            "ProfileResponse": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["data", "meta"],
+                "properties": {
+                    "data": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "name",
+                            "first_name",
+                            "address_street",
+                            "address_number",
+                            "address_postal_code",
+                            "address_city",
+                            "address_country",
+                            "phone",
+                            "email",
+                            "profile_incomplete"
+                        ],
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120
+                            },
+                            "first_name": {
+                                "type": ["string", "null"],
+                                "maxLength": 120
+                            },
+                            "address_street": {
+                                "type": ["string", "null"],
+                                "maxLength": 160
+                            },
+                            "address_number": {
+                                "type": ["string", "null"],
+                                "maxLength": 30
+                            },
+                            "address_postal_code": {
+                                "type": ["string", "null"],
+                                "maxLength": 30
+                            },
+                            "address_city": {
+                                "type": ["string", "null"],
+                                "maxLength": 120
+                            },
+                            "address_country": {
+                                "type": ["string", "null"],
+                                "maxLength": 80
+                            },
+                            "phone": {
+                                "type": ["string", "null"],
+                                "maxLength": 40
+                            },
+                            "email": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 255,
+                                "format": "email"
+                            },
+                            "profile_incomplete": {
+                                "type": "boolean"
+                            }
+                        }
+                    },
+                    "meta": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["email_verified"],
+                        "properties": {
+                            "email_verified": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            },
+            "HttpError": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["message"],
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "errors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

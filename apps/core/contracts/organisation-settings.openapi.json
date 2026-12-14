@@ -1,0 +1,257 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Kampilo Core organisation settings overview",
+        "version": "2.0.0-alpha.1",
+        "description": "Read-only, permission-filtered organisation settings projection. Only implemented destinations receive actions; absent settings remain visibly OPEN. This contract does not implement basis-list mutations or App-owned settings."
+    },
+    "paths": {
+        "/organisations/{organisation}/settings": {
+            "get": {
+                "operationId": "core.organisation-settings.web",
+                "description": "Current-tenant browser projection. Arbitrary filters and target actors are refused.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Organisation"
+                    }
+                ],
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Permission-filtered settings overview without mutations.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrganisationSettings"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Refused"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Refused"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Refused"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Refused"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Refused"
+                    }
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/settings": {
+            "get": {
+                "operationId": "core.organisation-settings.api",
+                "description": "Current-tenant bearer projection using the same application operation as the browser.",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Organisation"
+                    }
+                ],
+                "security": [
+                    {
+                        "ScopedBearer": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Permission-filtered settings overview without mutations.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrganisationSettings"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Refused"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Refused"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Refused"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Refused"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Refused"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "SessionCookie": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "kampilo_core_session"
+            },
+            "ScopedBearer": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "Expiring organisation-bound client credential intersected with current membership, grants and token scopes."
+            }
+        },
+        "parameters": {
+            "Organisation": {
+                "name": "organisation",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        "responses": {
+            "Refused": {
+                "description": "Authentication, tenant scope, permission or bounded input refused.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "type": "object"
+                        }
+                    },
+                    "application/json": {
+                        "schema": {
+                            "type": "object"
+                        }
+                    },
+                    "text/html": {
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "text/plain": {
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "schemas": {
+            "OrganisationSettings": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["organisation", "cards"],
+                "properties": {
+                    "organisation": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["id", "name"],
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1
+                            }
+                        }
+                    },
+                    "cards": {
+                        "type": "array",
+                        "minItems": 7,
+                        "maxItems": 7,
+                        "items": {
+                            "$ref": "#/components/schemas/SettingsCard"
+                        }
+                    }
+                }
+            },
+            "SettingsCard": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "title",
+                    "description",
+                    "icon",
+                    "status",
+                    "keywords",
+                    "actions"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "enum": [
+                            "organisation",
+                            "reference-data",
+                            "apps",
+                            "access",
+                            "communication",
+                            "domains",
+                            "audit"
+                        ]
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "description": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "icon": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["available", "open"]
+                    },
+                    "keywords": {
+                        "type": "array",
+                        "maxItems": 16,
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "actions": {
+                        "type": "array",
+                        "maxItems": 4,
+                        "items": {
+                            "$ref": "#/components/schemas/SettingsAction"
+                        }
+                    }
+                }
+            },
+            "SettingsAction": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["label", "href"],
+                "properties": {
+                    "label": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "href": {
+                        "type": "string",
+                        "pattern": "^/organisations/"
+                    }
+                }
+            }
+        }
+    }
+}

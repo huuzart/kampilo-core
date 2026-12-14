@@ -23,12 +23,20 @@ final class OrganisationAccess
             ->join('memberships', 'memberships.organisation_id', '=', 'organisations.id')
             ->where('memberships.user_id', $actor->id)
             ->where('memberships.status', 'active')
-            ->where('organisations.status', 'active')
+            ->whereIn('organisations.status', ['active', 'pending_license', 'license_blocked'])
             ->orderBy('organisations.name')
             ->orderBy('organisations.id')
             ->get()
-            ->filter(fn (Organisation $org): bool => app(AccessPolicy::class)->organisationAllowed($org->id))
-            ->map(fn (Organisation $org): array => ['id' => $org->id, 'name' => $org->name])
+            ->map(static function (Organisation $organisation): array {
+                $status = $organisation->status;
+                if ($status === 'active' && (config('control_onboarding.management') === 'control' || DB::table('control_organisation_profiles')->where('organisation_id', $organisation->id)->exists())
+                    && ! app(AccessPolicy::class)->organisationAllowed($organisation->id)) {
+                    $status = 'license_blocked';
+                }
+
+                return ['id' => $organisation->id, 'name' => $organisation->name,
+                    ...($status === 'active' ? [] : ['status' => $status, 'onboardingUrl' => '/organisations/'.$organisation->id.'/onboarding'])];
+            })
             ->values()
             ->all();
 
@@ -55,7 +63,9 @@ final class OrganisationAccess
             abort_unless(DB::table('contact_profiles')->where('organisation_id', $organisationId)->where('contact_id', $membership->contact_id)->where('kind', 'person')->whereNull('archived_at')->exists(), 404);
         }
 
-        abort_unless(app(AccessPolicy::class)->organisationAllowed($organisationId), 403);
+        if (config('control_onboarding.management') === 'control' || DB::table('control_organisation_profiles')->where('organisation_id', $organisationId)->exists()) {
+            abort_unless(app(AccessPolicy::class)->organisationAllowed($organisationId), 403, 'organisation_license_required');
+        }
 
         // Registry-known active permissions only; explicit group DENY overrides every ALLOW.
         $permissions = app(GroupPermissions::class)->allowed($organisationId, $membership->id);

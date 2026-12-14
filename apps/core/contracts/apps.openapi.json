@@ -1,0 +1,997 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Kampilo Core implemented app activation API",
+        "version": "2.0.0-alpha.2",
+        "description": "Finite Sanctum bearer/client experiment. Current verified account, tenant membership, role permission, client permission and token scope are intersected. No OAuth grants or site-driven package installation implemented. Commercial entitlement verification remains OPEN; synthetic rights are restricted to local/testing."
+    },
+    "paths": {
+        "/organisations/{organisation}/app-launcher": {
+            "get": {
+                "operationId": "core.apps.launcher.web",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "description": "No target actor or arbitrary filters. Authorization is rechecked for the selected organisation; the browser and API use the same read projection.",
+                "responses": {
+                    "200": {
+                        "description": "Read-only current tenant projection; no grant, activation or mutation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AppLauncher"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication, current tenant/field scope or bounded input refused.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Authentication, current tenant/field scope or bounded input refused.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Authentication, current tenant/field scope or bounded input refused.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Authentication, current tenant/field scope or bounded input refused.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Authentication, current tenant/field scope or bounded input refused.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/app-launcher": {
+            "get": {
+                "operationId": "core.apps.launcher.api",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "scopedBearer": []
+                    }
+                ],
+                "description": "No target actor or arbitrary filters. Authorization is rechecked for the selected organisation; the browser and API use the same read projection.",
+                "responses": {
+                    "200": {
+                        "description": "Read-only current tenant projection; no grant, activation or mutation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AppLauncher"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication, current tenant/field scope or bounded input refused.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Authentication, current tenant/field scope or bounded input refused.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Authentication, current tenant/field scope or bounded input refused.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Authentication, current tenant/field scope or bounded input refused.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Authentication, current tenant/field scope or bounded input refused.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/apps": {
+            "get": {
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "scopedBearer": []
+                    }
+                ],
+                "operationId": "core.apps.list",
+                "x-permission": "core.apps.read",
+                "responses": {
+                    "200": {
+                        "description": "Installed package status; version applies to the instance, activation to this organisation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AppCatalogue"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/apps/{appId}": {
+            "post": {
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "appId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "scopedBearer": []
+                    }
+                ],
+                "operationId": "core.apps.setActivation",
+                "x-permission": "core.apps.manage",
+                "description": "Requires a current client MFA proof bound to current account/MFA configuration and expiring within 15 minutes. Set enabled is state-idempotent. Activation creates no role grants and does not install code. Enabling requires an allowed entitlement; deactivation blocks current business APIs/jobs without erasing data. Concurrency correction: activationVersion is mandatory and must equal the activationVersion read from the catalogue (0 means no activation row). A stale request, including a no-op, returns 409 without audit or state changes. Refresh before retrying; do not automatically overwrite a concurrent change.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": ["enabled", "activationVersion"],
+                                "properties": {
+                                    "enabled": {
+                                        "type": "boolean"
+                                    },
+                                    "activationVersion": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Current organisation package status.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": ["data"],
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/InstalledApp"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The activation version changed; read the catalogue again before retrying.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/apps/{appId}/management-grant": {
+            "get": {
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "appId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "scopedBearer": []
+                    }
+                ],
+                "x-permission": "core.apps.manage",
+                "x-additional-permissions": ["core.permissions.manage"],
+                "operationId": "core.apps.managementPreview",
+                "description": "Exact currently registered active rights, including sensitive labels, for explicit first App management. Requires installed, enabled, entitled App and current tenant access. Preview never grants.",
+                "responses": {
+                    "200": {
+                        "description": "Exact rights preview.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "permissions",
+                                        "permissionsHash",
+                                        "available"
+                                    ],
+                                    "properties": {
+                                        "permissions": {
+                                            "type": "array",
+                                            "minItems": 1,
+                                            "maxItems": 200,
+                                            "items": {
+                                                "type": "object",
+                                                "additionalProperties": false,
+                                                "required": [
+                                                    "key",
+                                                    "label",
+                                                    "sensitive"
+                                                ],
+                                                "properties": {
+                                                    "key": {
+                                                        "type": "string"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "sensitive": {
+                                                        "type": "boolean"
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "permissionsHash": {
+                                            "type": "string",
+                                            "pattern": "^[a-f0-9]{64}$"
+                                        },
+                                        "available": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "appId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$"
+                        }
+                    }
+                ],
+                "security": [
+                    {
+                        "scopedBearer": []
+                    }
+                ],
+                "x-permission": "core.apps.manage",
+                "x-additional-permissions": ["core.permissions.manage"],
+                "operationId": "core.apps.grantManagement",
+                "description": "Explicit first App management to current actor only. Requires recent configuration-bound MFA, both Core manage permissions, current App activation and entitlement, matching rights snapshot, and UUID idempotency key. Tenant lock and durable receipt prevent concurrent owners, automatic future permissions, DENY overrides and restoration of revoked rights. Existing assignments require separately reviewed recovery.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "permissionsHash",
+                                    "idempotencyKey"
+                                ],
+                                "properties": {
+                                    "permissionsHash": {
+                                        "type": "string",
+                                        "pattern": "^[a-f0-9]{64}$"
+                                    },
+                                    "idempotencyKey": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Granted or identical currently authorized intact replay.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": ["data"],
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "additionalProperties": false,
+                                            "required": [
+                                                "appId",
+                                                "roleId",
+                                                "replayed"
+                                            ],
+                                            "properties": {
+                                                "appId": {
+                                                    "type": "string"
+                                                },
+                                                "roleId": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "replayed": {
+                                                    "type": "boolean"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Safe RFC 9457 problem; no hidden tenant/resource fields.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "SessionCookie": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "kampilo_core_session",
+                "description": "Own authenticated browser session; launcher grants no new access."
+            },
+            "scopedBearer": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "Explicit organisation-bound, expiring client credential; browser cookies do not authenticate these endpoints."
+            }
+        },
+        "schemas": {
+            "AppLauncher": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["organisation", "apps"],
+                "properties": {
+                    "organisation": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["id", "name"],
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "apps": {
+                        "type": "array",
+                        "maxItems": 20,
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "id",
+                                "name",
+                                "version",
+                                "href",
+                                "icon"
+                            ],
+                            "properties": {
+                                "id": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "version": {
+                                    "type": "string"
+                                },
+                                "href": {
+                                    "type": "string",
+                                    "pattern": "^/organisations/"
+                                },
+                                "icon": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "AppCatalogue": {
+                "type": "object",
+                "required": ["organisation", "apps", "canManage"],
+                "additionalProperties": false,
+                "properties": {
+                    "organisation": {
+                        "type": "object",
+                        "required": ["id", "name"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "apps": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/InstalledApp"
+                        }
+                    },
+                    "canManage": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "InstalledApp": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "name",
+                    "version",
+                    "installed",
+                    "enabled",
+                    "entitled",
+                    "entitlementSource",
+                    "activationVersion"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "string"
+                    },
+                    "installed": {
+                        "const": true,
+                        "type": "boolean"
+                    },
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "entitled": {
+                        "type": "boolean"
+                    },
+                    "entitlementSource": {
+                        "type": ["string", "null"]
+                    },
+                    "activationVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "readOnly": true
+                    }
+                }
+            },
+            "Problem": {
+                "type": "object",
+                "required": ["type", "title", "status", "code", "request_id"],
+                "additionalProperties": false,
+                "properties": {
+                    "type": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            }
+        }
+    }
+}

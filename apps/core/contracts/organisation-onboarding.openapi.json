@@ -1,0 +1,262 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Kampilo Core organisation onboarding",
+        "version": "1.0.0",
+        "description": "Implemented explicit system operation for the installed instance administrator. UI and cookie/CSRF JSON transport call the same operation. No tenant bearer provisioning, public signup, OAuth or commercial provisioning claim. Administrator must be verified and hold recent framework MFA proof; this grants no foreign tenant data bypass."
+    },
+    "paths": {
+        "/organisations": {
+            "post": {
+                "operationId": "core.organisations.create",
+                "description": "Local self-host instance administrator operation only. Hosted Control-managed installations refuse ordinary tenant creation with 403; their signed Control protocol provisions tenants. Create a tenant with narrow explicit Core roles/delegation only. UUID retry key is instance/actor bound; current authority is rechecked before replay. Unknown fields rejected; no business grants, app activation or entitlements. JSON clients send Accept: application/json with own session and CSRF token.",
+                "security": [
+                    {
+                        "BrowserSession": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-XSRF-TOKEN",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "description": "Framework CSRF header from the caller's own session."
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": ["name", "idempotency_key"],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120
+                                    },
+                                    "idempotency_key": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Authorized retry, same tenant and no duplicate effects.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Result"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "New tenant committed with required audit and retry record.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Result"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Session authentication absent.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Verification, installed administrator or current MFA requirement not met.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "A replay's tenant or membership is no longer available.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Retry key reused with a different payload.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Missing or invalid framework CSRF token.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid or forbidden input. This cookie JSON transport uses framework validation responses, not the /api/v1 problem envelope.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Bounded request rate exceeded.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "302": {
+                        "description": "Browser creation redirects to the newly created organisation; JSON callers receive the documented resource.",
+                        "headers": {
+                            "Location": {
+                                "description": "Same-origin browser navigation target; no response business payload.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "BrowserSession": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "kampilo_core_session",
+                "description": "Host-only framework session; must be paired with CSRF and recent MFA."
+            }
+        },
+        "schemas": {
+            "Result": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["organisation", "replayed"],
+                "properties": {
+                    "replayed": {
+                        "type": "boolean"
+                    },
+                    "organisation": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["id", "name"],
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "name": {
+                                "type": "string",
+                                "maxLength": 120
+                            }
+                        }
+                    }
+                }
+            },
+            "HttpError": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["message"],
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "errors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

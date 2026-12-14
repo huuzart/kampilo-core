@@ -4,6 +4,7 @@ namespace App\Security;
 
 use App\Apps\InstalledApps;
 use App\Contacts\CatalogProfiles;
+use App\Identity\Access\OriginalOwnerBootstrap;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ final class TenantSuperAdmins
     {
         return DB::table('organisation_roles as r')->join('identity_access_receipts as proof', fn ($j) => $j->on('proof.organisation_id', '=', 'r.organisation_id')->on('proof.resource_public_id', '=', 'r.public_id'))
             ->where('r.organisation_id', $organisationId)->where('r.status', 'active')->where('r.type', 'system')->where('r.is_protected', true)->where('r.system_type', 'tenant_super_admin')
-            ->where('proof.operation', 'tenant_owner.bootstrap_consumed')->first(['r.*']);
+            ->where('proof.operation', OriginalOwnerBootstrap::CONSUMED)->first(['r.*']);
     }
 
     public static function membershipSource(string $organisationId, int $membershipId): ?stdClass
@@ -50,6 +51,7 @@ final class TenantSuperAdmins
     {
         $role = self::membershipSource($organisationId, $membershipId);
         if ($role === null || ! DB::table('organisations')->where('id', $organisationId)->where('status', 'active')->exists()
+            || ! DB::table('control_organisation_profiles')->where('organisation_id', $organisationId)->exists()
             || ! app(AccessPolicy::class)->organisationAllowed($organisationId)) {
             return [];
         }

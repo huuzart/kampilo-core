@@ -6,6 +6,9 @@
     "type": "module",
     "scripts": {
         "build": "vp build",
+        "dev": "vp dev",
+        "check": "vp check",
+        "check:fix": "vp check --fix",
         "types:check": "tsc --noEmit"
     },
     "dependencies": {

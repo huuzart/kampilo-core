@@ -375,6 +375,7 @@ final class CatalogService
         $members = DB::table('memberships')->where('organisation_id', $context->organisationId)->where('contact_id', $contact->id)->pluck('id')->all();
         abort_if(DB::table('employee_activations')->where('organisation_id', $context->organisationId)->whereIn('membership_id', $members)->where('status', 'pending')->where('expires_at', '>', now())->exists(), 409, 'contact_has_pending_invitation');
         $accounts = DB::table('contact_account_links')->where('organisation_id', $context->organisationId)->where('contact_id', $contact->id)->pluck('user_id')->all();
+        abort_if(DB::table('control_onboardings')->where('organisation_id', $context->organisationId)->where('status', 'pending')->where('expires_at', '>', now())->where(fn (Builder $query) => $query->whereIn('user_id', $accounts)->orWhere('id', $contact->public_id))->exists(), 409, 'contact_has_pending_invitation');
     }
 
     private function query(ExecutionContext $context, string $kind, string $status): Builder

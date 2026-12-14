@@ -1,0 +1,1668 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Kampilo Core responsible onboarding and instance provisioning",
+        "version": "1.0.0",
+        "description": "Implemented bounded signed Control machine commands and protected responsible onboarding. Local/CI fake welcome proves rendering/dispatch, not SMTP provider delivery. No OAuth, live SMTP, full licensing policy, website code installation or hosting proof claim."
+    },
+    "paths": {
+        "/api/v1/instance/provisioning": {
+            "post": {
+                "operationId": "core.instance.provision_organisation_admin",
+                "description": "Instance-bound signed command; creates pending-license tenant and unclaimed responsible account or existing-account invitation without resetting that account. One durable encrypted first-welcome intent. Retries produce one organisation. No membership grants to the installation administrator. Signature authenticated from request body, not a browser or OAuth token.",
+                "x-authentication": "signed-request-document",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignedInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Replay of the same authorised command",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProvisionReceipt"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Provisioning committed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProvisionReceipt"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authority, MFA, signature, subject or challenge denied",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No visible resource or challenge",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Revision, replay or operation conflict",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Missing or invalid web CSRF",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Closed input validation failed",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Bounded rate exceeded",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Canonical Host validation rejects the request before tenant or account handling.",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/instance/licenses": {
+            "post": {
+                "operationId": "core.instance.receive_entitlement",
+                "description": "Instance-bound current signed entitlement; monotone organisation revision, current source key, exact instance/environment/time. The first active entitlement automatically marks a managed pending tenant licensed and active; no end-user ID exchange or upload. Separate operational suspension/closing states are preserved. Revocation blocks current business access and retains data. Signature authenticated from body.",
+                "x-authentication": "signed-request-document",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignedInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Identical revision retry",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LicenseReceipt"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "New signed revision stored",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LicenseReceipt"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authority, MFA, signature, subject or challenge denied",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No visible resource or challenge",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Revision, replay or operation conflict",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Missing or invalid web CSRF",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Closed input validation failed",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Bounded rate exceeded",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/welcome/{activation}": {
+            "get": {
+                "operationId": "core.identity.welcome_preview",
+                "description": "A valid unconsumed standard framework onboarding broker token is required before disclosing the invitation. Separate from password recovery broker. Expires after 24 hours. No signup or first-visitor claim.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "activation",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "in": "query",
+                        "name": "token",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 256
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Protected challenge preview",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WelcomePreview"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authority, MFA, signature, subject or challenge denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No visible resource or challenge",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Revision, replay or operation conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Missing or invalid web CSRF",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Closed input validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Bounded rate exceeded",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "core.identity.activate",
+                "description": "New account chooses own password using the standard framework broker; existing account must already be authenticated as the intended identity and receives no password/profile changes. Atomic single-use challenge, membership and audit. Controlled handoff is recorded separately from email verification; email_verified may remain false. Session regenerated and no MFA proof fabricated. One retained framework challenge can activate up to 100 currently authorised pending Control memberships for this same account, shown in the protected preview. Revoked/expired organisations and changed memberships cannot be re-opened. No existing password, profile or MFA is overwritten.",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "activation",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/WelcomeInput"
+                            }
+                        }
+                    }
+                },
+                "x-csrf-required": true,
+                "responses": {
+                    "200": {
+                        "description": "Activated identity and pending-licensed membership",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WelcomeResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authority, MFA, signature, subject or challenge denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No visible resource or challenge",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Revision, replay or operation conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Missing or invalid web CSRF",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Closed input validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Bounded rate exceeded",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/organisations/{organisation}/onboarding": {
+            "get": {
+                "operationId": "core.licenses.own_onboarding",
+                "security": [
+                    {
+                        "BrowserSession": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "organisation",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "description": "Own current active membership with core.apps.manage for Control-managed tenants, or core.licenses.activate for the local self-host flow. Identity confirmed by framework verification or controlled invitation. Current licence status remains reachable when business access is blocked. Hosted canUpload=false: Control manages entitlement delivery and revocation.",
+                "responses": {
+                    "200": {
+                        "description": "Own organisation and current signed license state",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Onboarding"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authority, MFA, signature, subject or challenge denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No visible resource or challenge",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Revision, replay or operation conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Missing or invalid web CSRF",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Closed input validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Bounded rate exceeded",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/organisations/{organisation}/license": {
+            "post": {
+                "operationId": "core.licenses.activate",
+                "security": [
+                    {
+                        "BrowserSession": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "organisation",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LicenseUpload"
+                            }
+                        }
+                    }
+                },
+                "x-csrf-required": true,
+                "description": "Local self-host compatibility operation with current own membership and recent MFA. Hosted Control-managed tenants refuse manual upload with 403; Control delivers current signed entitlements automatically. No app activation or business permission grants are implicit.",
+                "responses": {
+                    "200": {
+                        "description": "Idempotent authorised replay",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UploadResult"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Own tenant license activated",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UploadResult"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authority, MFA, signature, subject or challenge denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No visible resource or challenge",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Revision, replay or operation conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Missing or invalid web CSRF",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Closed input validation failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Bounded rate exceeded",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/instance/welcome-resend": {
+            "post": {
+                "operationId": "resendControlWelcome",
+                "description": "Instance, environment, organisation and expected existing admin email bound. Current active licence required. Idempotent receipt; no account password/profile/MFA changes. Rotate framework email-scoped challenge and encrypted pending links coherently; enqueue only requested organisation. Refuse already activated membership, active delivery lease and more than one renewal per minute. No token returned.",
+                "x-authentication": "signed-request-document",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignedInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Replay of the same authorised command",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "organisation_id",
+                                        "status",
+                                        "replayed",
+                                        "welcome_state"
+                                    ],
+                                    "properties": {
+                                        "organisation_id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "status": {
+                                            "const": "active"
+                                        },
+                                        "replayed": {
+                                            "type": "boolean"
+                                        },
+                                        "welcome_state": {
+                                            "const": "queued"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Provisioning committed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "organisation_id",
+                                        "status",
+                                        "replayed",
+                                        "welcome_state"
+                                    ],
+                                    "properties": {
+                                        "organisation_id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "status": {
+                                            "const": "active"
+                                        },
+                                        "replayed": {
+                                            "type": "boolean"
+                                        },
+                                        "welcome_state": {
+                                            "const": "queued"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication required",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authority, MFA, signature, subject or challenge denied",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No visible resource or challenge",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Inactive licence, changed identity, activated account or busy delivery",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Missing or invalid web CSRF",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Closed input validation failed",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Renewal limited to once per minute",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    }
+                },
+                "summary": "Explicit signed request to renew a pending onboarding challenge"
+            }
+        },
+        "/api/v1/instance/welcome-status": {
+            "post": {
+                "operationId": "core.instance.welcome_status",
+                "description": "Reports current delivery or invitation acceptance for the exact organisation and committed provisioning command. Requires a fresh signed command_receipt_request. Unknown evidence returns null and never exposes activation links or identity data.",
+                "x-authentication": "signed-request-document",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignedInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Bound provisioning evidence and welcome status",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WelcomeStatusReceipt"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Invalid or expired signature or wrong instance"
+                    },
+                    "422": {
+                        "description": "Invalid input"
+                    },
+                    "429": {
+                        "description": "Instance protocol rate limit"
+                    }
+                }
+            }
+        },
+        "/api/v1/instance/command-receipt": {
+            "post": {
+                "operationId": "core.instance.command_receipt",
+                "description": "Read-only bounded reconciliation of an uncertain provisioning commit. A fresh signed command_receipt_request (maximum 300 seconds) binds request command_id, original target_command_id, SHA256 document_hash, instance, environment and organisation. Exact historical committed receipt only; wrong hash/tenant and absent receipt return the same unknown projection. No activation secrets, identities or automatic rights restoration.",
+                "x-authentication": "signed-request-document",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SignedInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Exact commit evidence or unknown; no mutations",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CommandReceipt"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Invalid or expired signature/instance",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid closed input",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Instance protocol rate limit",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "BrowserSession": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "kampilo_core_session",
+                "description": "Deployment-configured host-only session cookie; actual local demo uses its own distinct cookie name."
+            }
+        },
+        "schemas": {
+            "SignedInput": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "document": {
+                        "type": "string",
+                        "maxLength": 16384,
+                        "description": "Standard EdDSA JWS with pinned kid, exact instance/environment, closed provision_organisation_admin or entitlement schema. The signature provides machine authentication; this is not OAuth."
+                    }
+                },
+                "required": ["document"]
+            },
+            "ProvisionReceipt": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "organisation_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["pending_license", "active", "revoked"]
+                    },
+                    "replayed": {
+                        "type": "boolean"
+                    },
+                    "activation_id": {
+                        "type": ["string", "null"],
+                        "format": "uuid"
+                    },
+                    "activation_url": {
+                        "type": ["string", "null"],
+                        "description": "Only local/testing controlled handoff; always null in production. Never log or publish this bearer proof."
+                    },
+                    "welcome_state": {
+                        "type": "string",
+                        "enum": [
+                            "queued",
+                            "fake_accepted",
+                            "provider_accepted",
+                            "uncertain",
+                            "failed",
+                            "not_required"
+                        ]
+                    }
+                },
+                "required": [
+                    "organisation_id",
+                    "status",
+                    "replayed",
+                    "activation_id",
+                    "activation_url",
+                    "welcome_state"
+                ]
+            },
+            "LicenseReceipt": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "organisation_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "revision": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "replayed": {
+                        "type": "boolean"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["pending_license", "active", "revoked"]
+                    }
+                },
+                "required": [
+                    "organisation_id",
+                    "revision",
+                    "replayed",
+                    "status"
+                ]
+            },
+            "WelcomePreview": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "activationId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "token": {
+                        "type": "string"
+                    },
+                    "organisation": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": ["id", "name"]
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "accountMode": {
+                        "type": "string",
+                        "enum": ["new", "existing"]
+                    },
+                    "passwordRules": {
+                        "type": "string"
+                    },
+                    "organisations": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "name": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": ["id", "name"]
+                        },
+                        "description": "Current intended signed Control invitations for this same account; revoked, expired and inaccessible tenants excluded."
+                    }
+                },
+                "required": [
+                    "activationId",
+                    "token",
+                    "organisation",
+                    "email",
+                    "accountMode",
+                    "passwordRules",
+                    "organisations"
+                ]
+            },
+            "WelcomeInput": {
+                "oneOf": [
+                    {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "token": {
+                                "type": "string",
+                                "maxLength": 256
+                            },
+                            "password": {
+                                "type": "string",
+                                "format": "password"
+                            },
+                            "password_confirmation": {
+                                "type": "string",
+                                "format": "password"
+                            }
+                        },
+                        "required": [
+                            "token",
+                            "password",
+                            "password_confirmation"
+                        ]
+                    },
+                    {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "token": {
+                                "type": "string",
+                                "maxLength": 256
+                            }
+                        },
+                        "required": ["token"]
+                    }
+                ]
+            },
+            "WelcomeResult": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "organisation_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "identity_method": {
+                        "type": "string",
+                        "enum": ["controlled_invitation"]
+                    },
+                    "email_verified": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "organisation_id",
+                    "identity_method",
+                    "email_verified"
+                ]
+            },
+            "Organisation": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["pending_license", "active", "license_blocked"]
+                    }
+                },
+                "required": ["id", "name", "status"]
+            },
+            "Profile": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "company_number": {
+                        "type": ["string", "null"]
+                    },
+                    "address_street": {
+                        "type": "string"
+                    },
+                    "address_number": {
+                        "type": "string"
+                    },
+                    "address_postal_code": {
+                        "type": "string"
+                    },
+                    "address_city": {
+                        "type": "string"
+                    },
+                    "address_country": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "phone": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "company_number",
+                    "address_street",
+                    "address_number",
+                    "address_postal_code",
+                    "address_city",
+                    "address_country",
+                    "email",
+                    "phone"
+                ]
+            },
+            "License": {
+                "type": ["object", "null"],
+                "additionalProperties": false,
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "active",
+                            "grace",
+                            "revoked",
+                            "expired",
+                            "invalid"
+                        ]
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "apps": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "expires_at": {
+                        "type": ["integer", "null"]
+                    },
+                    "grace_until": {
+                        "type": ["integer", "null"]
+                    }
+                },
+                "required": [
+                    "status",
+                    "revision",
+                    "apps",
+                    "expires_at",
+                    "grace_until"
+                ]
+            },
+            "Onboarding": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "organisation": {
+                        "$ref": "#/components/schemas/Organisation"
+                    },
+                    "profile": {
+                        "$ref": "#/components/schemas/Profile"
+                    },
+                    "license": {
+                        "$ref": "#/components/schemas/License"
+                    },
+                    "canUpload": {
+                        "type": "boolean"
+                    },
+                    "mfaReady": {
+                        "type": "boolean"
+                    },
+                    "managedByControl": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "organisation",
+                    "profile",
+                    "license",
+                    "canUpload",
+                    "mfaReady",
+                    "managedByControl"
+                ]
+            },
+            "LicenseUpload": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "bundle": {
+                        "type": "string",
+                        "maxLength": 65536,
+                        "description": "JSON {entitlement:compact-JWS,provisioning:null}; accepted only for the explicit own organisation after recent framework MFA."
+                    }
+                },
+                "required": ["bundle"]
+            },
+            "UploadResult": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                    "organisation_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "revision": {
+                        "type": "integer"
+                    },
+                    "replayed": {
+                        "type": "boolean"
+                    }
+                },
+                "required": ["organisation_id", "revision", "replayed"]
+            },
+            "CommandReceipt": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "request_id",
+                    "command_id",
+                    "document_hash",
+                    "instance_id",
+                    "organisation_id",
+                    "outcome",
+                    "status"
+                ],
+                "properties": {
+                    "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "command_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "document_hash": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "instance_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "organisation_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "outcome": {
+                        "type": "string",
+                        "enum": ["committed", "unknown"]
+                    },
+                    "status": {
+                        "type": ["string", "null"],
+                        "enum": ["pending_license", "active", "revoked", null]
+                    }
+                }
+            },
+            "WelcomeStatusReceipt": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "request_id",
+                    "command_id",
+                    "document_hash",
+                    "instance_id",
+                    "organisation_id",
+                    "outcome",
+                    "status",
+                    "welcome_state"
+                ],
+                "properties": {
+                    "request_id": {
+                        "$ref": "#/components/schemas/CommandReceipt/properties/request_id"
+                    },
+                    "command_id": {
+                        "$ref": "#/components/schemas/CommandReceipt/properties/command_id"
+                    },
+                    "document_hash": {
+                        "$ref": "#/components/schemas/CommandReceipt/properties/document_hash"
+                    },
+                    "instance_id": {
+                        "$ref": "#/components/schemas/CommandReceipt/properties/instance_id"
+                    },
+                    "organisation_id": {
+                        "$ref": "#/components/schemas/CommandReceipt/properties/organisation_id"
+                    },
+                    "outcome": {
+                        "$ref": "#/components/schemas/CommandReceipt/properties/outcome"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/CommandReceipt/properties/status"
+                    },
+                    "welcome_state": {
+                        "type": ["string", "null"],
+                        "enum": [
+                            "activated",
+                            "queued",
+                            "processing",
+                            "blocked",
+                            "fake_accepted",
+                            "provider_accepted",
+                            "uncertain",
+                            "failed",
+                            "suppressed",
+                            null
+                        ]
+                    }
+                }
+            },
+            "HttpProblem": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "title", "status", "code", "request_id"],
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "pattern": "^urn:kampilo:problem:"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "minimum": 400,
+                        "maximum": 599
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "HttpError": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["message"],
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "errors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

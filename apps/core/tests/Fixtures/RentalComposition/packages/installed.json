@@ -1,0 +1,11 @@
+[
+    {
+        "id": "kampilo.rental",
+        "name": "Rental fixture",
+        "version": "1.0.0",
+        "namespace": "Kampilo\\RentalFixture\\",
+        "provider": "Kampilo\\RentalFixture\\RentalServiceProvider",
+        "directory": "rental",
+        "navigation": {}
+    }
+]

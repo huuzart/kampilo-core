@@ -1,0 +1,180 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Kampilo core demo requests",
+        "version": "1.0.0",
+        "description": "Explicit public CSRF-protected acquisition operation. Fixed Control HTTPS destination. No provisioning."
+    },
+    "paths": {
+        "/api/v1/demo-requests": {
+            "post": {
+                "operationId": "core.demo-requests.create",
+                "security": [],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "name",
+                                    "organisation",
+                                    "email",
+                                    "phone",
+                                    "request_id"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 120
+                                    },
+                                    "organisation": {
+                                        "type": "string",
+                                        "maxLength": 120
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "maxLength": 255
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "maxLength": 40
+                                    },
+                                    "website": {
+                                        "type": ["string", "null"],
+                                        "maxLength": 0
+                                    },
+                                    "request_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Authorized idempotent public request replay",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": ["accepted"],
+                                    "properties": {
+                                        "accepted": {
+                                            "const": true
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "Durably accepted in Control; does not prove mail delivery",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": ["accepted"],
+                                    "properties": {
+                                        "accepted": {
+                                            "const": true
+                                        }
+                                    },
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Idempotency payload conflict",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation failed",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Bounded intake capacity or request rate exceeded",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Temporary unavailable or acceptance not confirmed",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "operatorSession": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "session"
+            }
+        },
+        "schemas": {
+            "HttpProblem": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "title", "status", "code", "request_id"],
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "pattern": "^urn:kampilo:problem:"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "minimum": 400,
+                        "maximum": 599
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            }
+        }
+    }
+}

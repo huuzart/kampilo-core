@@ -1,0 +1,474 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Kampilo Core signed Control license import",
+        "version": "1.0.0",
+        "description": "Implemented locally approved UI and cookie/CSRF JSON import. Current verified instance administrator and recent framework MFA. Standard EdDSA JWS, trusted local public key, exact instance/environment and monotone organisation revisions. No OAuth, automatic network sync, TUF, app code installation or commercial-policy completion claim."
+    },
+    "paths": {
+        "/installation/licenses": {
+            "get": {
+                "operationId": "core.licenses.list",
+                "security": [
+                    {
+                        "BrowserSession": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "At most 100 local license records; no business data bypass.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Listing"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Authenticated browser navigation renders the Inertia licensing page. Business projection semantics are validated through application/json; no HTML body is retained in HTTP evidence."
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No authenticated own session.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not current verified instance owner or no recent MFA.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Older/conflicting revision or conflicting organisation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Missing/invalid CSRF on write.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Closed input/signature/binding/time verification refused; field errors.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Bounded rate exceeded.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "includeAppScope",
+                        "in": "query",
+                        "required": false,
+                        "description": "0 or omitted preserves the existing closed response; 1 includes verified commercial scope per licence. Browser UI always receives scope.",
+                        "schema": {
+                            "type": "string",
+                            "enum": ["0", "1"],
+                            "default": "0"
+                        }
+                    }
+                ]
+            }
+        },
+        "/installation/licenses/import": {
+            "post": {
+                "operationId": "core.licenses.import",
+                "security": [
+                    {
+                        "BrowserSession": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "in": "header",
+                        "name": "X-XSRF-TOKEN",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Import"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Current authorised identical revision retry, no new effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Result"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Verified license and explicit optional provisioning transaction committed with required audit.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Result"
+                                }
+                            }
+                        }
+                    },
+                    "302": {
+                        "description": "Browser import redirects to local licence status; JSON clients receive the documented structured result.",
+                        "headers": {
+                            "Location": {
+                                "description": "Same-origin browser navigation target; no response business payload.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "No authenticated own session.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not current verified instance owner or no recent MFA.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Older/conflicting revision or conflicting organisation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "Missing/invalid CSRF on write.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Closed input/signature/binding/time verification refused; field errors.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Bounded rate exceeded.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "BrowserSession": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "kampilo_core_session"
+            }
+        },
+        "schemas": {
+            "Result": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "organisation_id",
+                    "revision",
+                    "replayed",
+                    "provisioned"
+                ],
+                "properties": {
+                    "organisation_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "revision": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "replayed": {
+                        "type": "boolean"
+                    },
+                    "provisioned": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "Import": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["bundle", "allow_provisioning"],
+                "properties": {
+                    "bundle": {
+                        "type": "string",
+                        "maxLength": 65536,
+                        "description": "JSON {entitlement:JWS,provisioning:JWS|null}. EdDSA trusted local key; separate optional command requires explicit approval."
+                    },
+                    "allow_provisioning": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "Listing": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "instance_id",
+                    "environment",
+                    "trust_configured",
+                    "licenses"
+                ],
+                "properties": {
+                    "instance_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "environment": {
+                        "enum": ["local", "testing", "production"]
+                    },
+                    "trust_configured": {
+                        "type": "boolean"
+                    },
+                    "licenses": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "organisation_id",
+                                "organisation_name",
+                                "revision",
+                                "status",
+                                "apps",
+                                "expires_at",
+                                "grace_until",
+                                "imported_at"
+                            ],
+                            "properties": {
+                                "organisation_id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "organisation_name": {
+                                    "type": "string"
+                                },
+                                "revision": {
+                                    "type": "integer"
+                                },
+                                "status": {
+                                    "enum": [
+                                        "active",
+                                        "grace",
+                                        "expired",
+                                        "revoked",
+                                        "invalid"
+                                    ]
+                                },
+                                "apps": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                "expires_at": {
+                                    "type": ["integer", "null"]
+                                },
+                                "grace_until": {
+                                    "type": ["integer", "null"]
+                                },
+                                "imported_at": {
+                                    "type": "string"
+                                },
+                                "app_scope": {
+                                    "type": "string",
+                                    "enum": [
+                                        "all_approved",
+                                        "literal",
+                                        "unknown"
+                                    ],
+                                    "description": "Present only with includeAppScope=1. all_approved includes future trusted installed Apps; literal preserves legacy explicit App IDs; unknown means the document cannot currently be verified. Never grants activation or user permissions."
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "HttpError": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["message"],
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "errors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

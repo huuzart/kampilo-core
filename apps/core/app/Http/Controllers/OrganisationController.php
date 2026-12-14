@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Identity\Access\OriginalOwnerBootstrap;
+use App\Licensing\VerifiedLicenses;
 use App\Models\User;
 use App\Tenancy\OrganisationAccess;
+use App\Tenancy\TestTenantHosts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -23,6 +26,14 @@ class OrganisationController extends Controller
             return redirect('/organisations/'.$selected);
         }
         $organisations = $access->organisations($actor);
+        foreach ($organisations as &$organisation) {
+            $url = app(TestTenantHosts::class)->workspace($organisation['id']);
+            if ($url !== null && ! isset($organisation['status'])) {
+                $organisation['workspaceUrl'] = $url;
+            }
+        }
+        unset($organisation);
+
         return $this->respond($request, 'dashboard', ['organisations' => $organisations]);
     }
 
@@ -30,6 +41,15 @@ class OrganisationController extends Controller
     {
         $actor = $request->user();
         abort_unless($actor instanceof User, 401);
+        if ($request->bearerToken() === null) {
+            app(OriginalOwnerBootstrap::class)->initialize($actor, $organisation);
+        }
+        if (DB::table('control_organisation_profiles')->where('organisation_id', $organisation)->exists()
+            && DB::table('memberships')->where('organisation_id', $organisation)->where('user_id', $actor->id)->where('status', 'active')->exists()
+            && (! app(VerifiedLicenses::class)->organisationAllowed($organisation)
+                || DB::table('organisations')->where('id', $organisation)->value('status') !== 'active')) {
+            return redirect('/organisations/'.$organisation.'/onboarding');
+        }
         $context = $access->resolve($actor, $organisation);
 
         $request->attributes->set('kampilo.organisation', $context->organisation());

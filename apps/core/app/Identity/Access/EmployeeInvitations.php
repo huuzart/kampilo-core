@@ -51,7 +51,21 @@ final class EmployeeInvitations
                 }
             }
         }
-        abort_if($token === null && ! $user->hasConfirmedIdentity() && $pending->isNotEmpty(), 409, 'existing_activation_requires_recovery');
+        $control = DB::table('control_onboardings')->where('user_id', $user->id)->where('status', 'pending')->where('expires_at', '>', now())->limit(101)->get();
+        abort_if($control->count() > 100, 409);
+        if ($token === null) {
+            foreach ($control as $p) {
+                $encrypted = DB::table('identity_welcome_deliveries')->where('activation_id', $p->id)->value('encrypted_url');
+                if (is_string($encrypted)) {
+                    parse_str((string) parse_url(Crypt::decryptString($encrypted), PHP_URL_QUERY), $q);
+                    if (is_string($q['token'] ?? null) && app(ActivationBroker::class)->broker()->tokenExists($user, $q['token'])) {
+                        $token = $q['token'];
+                        break;
+                    }
+                }
+            }
+        }
+        abort_if($token === null && ! $user->hasConfirmedIdentity() && ($pending->isNotEmpty() || $control->isNotEmpty()), 409, 'existing_activation_requires_recovery');
         $token ??= app(ActivationBroker::class)->broker()->createToken($user);
         DB::table('employee_activations')->where('organisation_id', $c->organisationId)->where('membership_id', $member->id)->where('status', 'pending')->update(['status' => 'superseded', 'updated_at' => now()]);
         $id = (string) Str::uuid7();
@@ -150,7 +164,7 @@ final class EmployeeInvitations
             $count++;
         }
 
-        return ['processed' => $count, 'transport' => $fake ? 'local_fake_only' : 'managed_email'];
+        return ['processed' => $count, 'transport' => $fake ? 'local_fake_only' : 'control_managed_welcome'];
     }
 
     /** @return array{stdClass,User} */

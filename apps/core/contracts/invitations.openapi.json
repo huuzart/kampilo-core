@@ -1,0 +1,827 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Kampilo Core invitations",
+        "version": "1.0.0",
+        "description": "Implemented existing verified-account invitation slice. No public registration, new-account activation, OAuth grant or live SMTP is implemented here. Tenant list/issue/revoke use limited tenant-bound Sanctum clients; authenticated account acceptance uses browser session, CSRF and framework signed-link exchange because target membership does not yet exist. Identity links are encrypted only in dedicated delivery storage; generic audit/outbox/inbox are token-free. All role permissions must fit current issuer membership, explicit delegation ceiling and client/token scopes where applicable. Pending role permission changes invalidate acceptance."
+    },
+    "paths": {
+        "/api/v1/organisations/{organisation}/invitations": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/Organisation"
+                }
+            ],
+            "get": {
+                "operationId": "core.invitations.list",
+                "security": [
+                    {
+                        "TenantBearer": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current tenant invitations, at most 25. Roles expose only currently delegable roles, never other memberships or global accounts.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Listing"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Denied"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Unavailable"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Limited"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "core.invitations.issue",
+                "description": "Requires core.invitations.manage and recent framework-verified MFA proof on the client. Every assigned permission must fit client scopes and issuer current explicit ceiling. No account-existence lookup or response distinction. A UUID idempotencyKey in the request body is actor/tenant bound. Same normalized payload retries return the existing projection without another delivery; changed payload gives 409. API invitations expire no later than issuing token. Fake-only delivery remains a separate bounded CLI step.",
+                "security": [
+                    {
+                        "TenantBearer": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Issue"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Invitation prepared or idempotently replayed. This is not live-mail acceptance.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": ["data"],
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/Invitation"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Denied"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Unavailable"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Limited"
+                    }
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/invitations/{invitation}": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/Organisation"
+                },
+                {
+                    "$ref": "#/components/parameters/Invitation"
+                }
+            ],
+            "delete": {
+                "operationId": "core.invitations.revoke",
+                "description": "Recent MFA and current scoped management authority required. Repeating revocation has no second effect. Accepted invitations give conflict; revocation never deletes membership data.",
+                "security": [
+                    {
+                        "TenantBearer": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Revoked; queued identity delivery suppressed."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Denied"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Unavailable"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/Invalid"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/Limited"
+                    }
+                }
+            }
+        },
+        "/invitations/{invitation}/accept": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/Invitation"
+                }
+            ],
+            "get": {
+                "operationId": "core.invitations.previewAccountAcceptance",
+                "description": "Account-level JSON variant: send Accept: application/json with the current verified browser session. Initial signed URL is exchanged for finite account/security-revision-bound session evidence and redirects to unsigned path before Inertia/JSON rendering. Signature is never rendered. Without evidence, wrong email, expiry, revocation or unavailable target produce a neutral refusal. The recipient's other memberships are not included.",
+                "security": [
+                    {
+                        "BrowserSession": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "expires",
+                        "in": "query",
+                        "description": "Framework signed initial-link expiry, absent after exchange.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "signature",
+                        "in": "query",
+                        "description": "Framework-generated initial-link signature. Not a general API/client token.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Unsigned account acceptance preview.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": ["invitation", "acceptUrl"],
+                                    "properties": {
+                                        "invitation": {
+                                            "$ref": "#/components/schemas/AcceptancePreview"
+                                        },
+                                        "acceptUrl": {
+                                            "type": "string",
+                                            "description": "Unsigned same-origin path; contains no authentication signature."
+                                        }
+                                    }
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Inertia initial browser document. Use Accept: application/json for the structured account preview."
+                                }
+                            }
+                        }
+                    },
+                    "303": {
+                        "description": "Signed evidence exchanged; follow the unsigned Location with the same authenticated session."
+                    },
+                    "401": {
+                        "description": "Account authentication required.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current issuer authority or MFA configuration no longer permits this invitation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Link/account/invitation unavailable; no cross-tenant identity details.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Role changed after invitation preparation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Account flow rate limit.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Canonical Host validation rejects the request before tenant or account handling.",
+                        "content": {
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "302": {
+                        "description": "Browser authentication/readiness or successful acceptance navigation; JSON callers use the documented JSON responses.",
+                        "headers": {
+                            "Location": {
+                                "description": "Same-origin browser navigation target; no response business payload.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "core.invitations.acceptAccount",
+                "description": "Authenticated verified browser session, prior signed-link exchange and CSRF required. Empty payload (CSRF field/header permitted); tenant/client ownership and role fields are forbidden. Transactional, single-use acceptance rechecks issuer membership, current role, exact role permission hash, explicit ceiling, MFA configuration and original client/token where used. Existing or revoked memberships cannot be silently restored/augmented. This is not Bearer/OAuth account activation.",
+                "security": [
+                    {
+                        "BrowserSession": [],
+                        "Csrf": []
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "_token": {
+                                        "type": "string",
+                                        "writeOnly": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Membership and bounded initial role created once.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": ["organisationId"],
+                                    "properties": {
+                                        "organisationId": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Account authentication required.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Issuer current authority denied.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Expired, revoked, already-used or mismatched account/context.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Existing membership or changed role permissions; no membership is modified.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "419": {
+                        "description": "CSRF evidence missing or invalid.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unknown or forbidden input fields.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Account flow rate limit.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Framework browser error document; JSON clients receive the structured error."
+                                }
+                            }
+                        }
+                    },
+                    "302": {
+                        "description": "Browser authentication/readiness or successful acceptance navigation; JSON callers use the documented JSON responses.",
+                        "headers": {
+                            "Location": {
+                                "description": "Same-origin browser navigation target; no response business payload.",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "TenantBearer": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "Finite Sanctum token bound to a registered current actor/client/tenant and exact permission scopes; OAuth remains OPEN."
+            },
+            "BrowserSession": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "kampilo_core_session",
+                "description": "Verified local framework account session; configured host-only session cookie. Signed URL alone is insufficient."
+            },
+            "Csrf": {
+                "type": "apiKey",
+                "in": "header",
+                "name": "X-CSRF-TOKEN",
+                "description": "Framework CSRF token (or X-XSRF-TOKEN / _token equivalent)."
+            }
+        },
+        "parameters": {
+            "Organisation": {
+                "name": "organisation",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                }
+            },
+            "Invitation": {
+                "name": "invitation",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                }
+            }
+        },
+        "schemas": {
+            "Role": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "name"],
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 80
+                    }
+                }
+            },
+            "Organisation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "name"],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    }
+                }
+            },
+            "Invitation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "email",
+                    "role",
+                    "status",
+                    "expiresAt",
+                    "createdAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/Role"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["pending", "accepted", "revoked", "expired"]
+                    },
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "Issue": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "email",
+                    "roleId",
+                    "expiresInHours",
+                    "idempotencyKey"
+                ],
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254
+                    },
+                    "roleId": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "expiresInHours": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 168
+                    },
+                    "idempotencyKey": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "Listing": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "organisation",
+                    "invitations",
+                    "roles",
+                    "canIssue",
+                    "deliveryMode",
+                    "newAccountActivation"
+                ],
+                "properties": {
+                    "organisation": {
+                        "$ref": "#/components/schemas/Organisation"
+                    },
+                    "invitations": {
+                        "type": "object",
+                        "required": ["data", "nextCursor"],
+                        "properties": {
+                            "data": {
+                                "type": "array",
+                                "maxItems": 25,
+                                "items": {
+                                    "$ref": "#/components/schemas/Invitation"
+                                }
+                            },
+                            "nextCursor": {
+                                "type": ["string", "null"],
+                                "format": "uuid"
+                            }
+                        }
+                    },
+                    "roles": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                            "$ref": "#/components/schemas/Role"
+                        }
+                    },
+                    "canIssue": {
+                        "type": "boolean"
+                    },
+                    "deliveryMode": {
+                        "const": "managed_email"
+                    },
+                    "newAccountActivation": {
+                        "const": "open"
+                    }
+                }
+            },
+            "AcceptancePreview": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "organisation", "role", "expiresAt"],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "organisation": {
+                        "$ref": "#/components/schemas/Organisation"
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/Role"
+                    },
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
+            "Problem": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "title", "status", "code", "request_id"],
+                "properties": {
+                    "type": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "HttpError": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["message"],
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "errors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "responses": {
+            "Unauthenticated": {
+                "description": "Invalid, revoked, expired or wrong-tenant credential.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Problem"
+                        }
+                    }
+                }
+            },
+            "Denied": {
+                "description": "Current permission, client scope, explicit ceiling or recent MFA denied.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Problem"
+                        }
+                    }
+                }
+            },
+            "Unavailable": {
+                "description": "Tenant, role or invitation unavailable.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Problem"
+                        }
+                    }
+                }
+            },
+            "Conflict": {
+                "description": "Idempotency payload conflict, accepted invitation or configured role capacity exceeded.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Problem"
+                        }
+                    }
+                }
+            },
+            "Invalid": {
+                "description": "Invalid or unknown input fields.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Problem"
+                        }
+                    }
+                }
+            },
+            "Limited": {
+                "description": "Rate limit.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/Problem"
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

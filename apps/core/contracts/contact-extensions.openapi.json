@@ -1,0 +1,437 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Kampilo Core contact app extension reads",
+        "version": "1.0.0",
+        "description": "Trusted composed app extensions only. Core owns routing and authorization; each provider owns its business data and contact/actor/status filters. Descriptors are included in the contact catalog detail without loading provider data. The finite bearer experiment is not OAuth. No actual finance/project app or hosted acceptance is claimed."
+    },
+    "paths": {
+        "/organisations/{organisation}/contacts/{resource}/extensions/{extension}": {
+            "get": {
+                "operationId": "contact-extensions.web.show",
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Organisation"
+                    },
+                    {
+                        "$ref": "#/components/parameters/Contact"
+                    },
+                    {
+                        "$ref": "#/components/parameters/Extension"
+                    }
+                ],
+                "x-permission": "core.contacts.view",
+                "description": "Rechecks current verified account, tenant membership, core.contacts.view, exact declared app permission, app installation, activation, entitlement and dependency availability. The contact must have active catalog metadata and a supported kind. Returns private, no-store JSON. Does not require the separate contact picker permission.",
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Result"
+                    },
+                    "302": {
+                        "description": "Browser authentication or profile-completion redirect",
+                        "content": {
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current identity unavailable",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current tenant/app grant, activation or entitlement unavailable",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Contact, metadata, installed extension or applicable kind unavailable",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Actor contact completion required or app read conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Query/body parameters are not accepted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Provider unavailable or invalid provider result; raw provider failure is not exposed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/contact-catalog/{resource}/extensions/{extension}": {
+            "get": {
+                "operationId": "contact-extensions.api.show",
+                "security": [
+                    {
+                        "BearerToken": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/Organisation"
+                    },
+                    {
+                        "$ref": "#/components/parameters/Contact"
+                    },
+                    {
+                        "$ref": "#/components/parameters/Extension"
+                    }
+                ],
+                "x-permission": "core.contacts.view",
+                "description": "Same application operation and current checks as the browser route, additionally intersecting client permissions and bearer scopes with both core.contacts.view and the manifest-declared app permission. No implicit app-read-to-contact-directory grant. Returns private, no-store JSON.",
+                "responses": {
+                    "200": {
+                        "$ref": "#/components/responses/Result"
+                    },
+                    "401": {
+                        "description": "Current account, client or bearer unavailable",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Permission intersection, tenant activation or entitlement unavailable",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Contact, metadata, installed extension or applicable kind unavailable",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Actor contact completion required or app read conflict",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Query/body parameters are not accepted",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "The current tenant API rate limit was reached",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Provider unavailable or invalid provider result",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "SessionCookie": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "kampilo_core_session"
+            },
+            "BearerToken": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": "Finite tenant-scoped token/client experiment"
+            }
+        },
+        "parameters": {
+            "Organisation": {
+                "name": "organisation",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                }
+            },
+            "Contact": {
+                "name": "resource",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "string",
+                    "format": "uuid"
+                }
+            },
+            "Extension": {
+                "name": "extension",
+                "in": "path",
+                "required": true,
+                "schema": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "pattern": "^[a-z][a-z0-9.-]{1,149}$"
+                }
+            }
+        },
+        "responses": {
+            "Result": {
+                "description": "Lazy app-owned contact projection with the same visibility filter as its destination list",
+                "headers": {
+                    "Cache-Control": {
+                        "schema": {
+                            "type": "string",
+                            "const": "private, no-store"
+                        }
+                    }
+                },
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ExtensionResult"
+                        }
+                    }
+                }
+            }
+        },
+        "schemas": {
+            "ExtensionResult": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "extensionId",
+                    "contactId",
+                    "count",
+                    "href",
+                    "data"
+                ],
+                "properties": {
+                    "extensionId": {
+                        "type": "string"
+                    },
+                    "contactId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "count": {
+                        "type": ["integer", "null"],
+                        "minimum": 0
+                    },
+                    "href": {
+                        "type": ["string", "null"],
+                        "maxLength": 2048,
+                        "description": "Same-tenant path under the owning app navigation base, no external origin or traversal"
+                    },
+                    "data": {
+                        "type": "object",
+                        "additionalProperties": true,
+                        "description": "Provider-defined JSON object, <=65536 encoded bytes, nesting <=10, <=500 entries per nested array/object; no executable content contract"
+                    }
+                }
+            },
+            "HttpProblem": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "title", "status", "code", "request_id"],
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "pattern": "^urn:kampilo:problem:"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "minimum": 400,
+                        "maximum": 599
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "WebError": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["message"],
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    }
+                }
+            }
+        }
+    }
+}

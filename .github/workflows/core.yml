@@ -71,16 +71,19 @@ jobs:
             }
           '
           php -n -r 'exit(extension_loaded("pdo_mysql") ? 1 : 0);'
+      - name: Test the Core backend on disposable MySQL
+        run: bash ci/backend.sh core
+      - name: Build the published Core frontend
+        run: |
+          export APP_ENV=testing APP_URL=http://localhost
+          export APP_KEY="base64:$(openssl rand -base64 32)"
+          pnpm --filter @kampilo/core build
       - name: Check UI and Core
         run: |
           pnpm --filter @kampilo/ui types:check
           pnpm --filter @kampilo/core types:check
           pnpm --filter @kampilo/ui test
-      - name: Build the published Core frontend
-        run: pnpm --filter @kampilo/core build
       - name: Check standalone PHP source
         run: |
           pint --test packages/core-contracts/src/RichText apps/core/tests/Unit/RichTextDocumentTest.php
           phpstan analyse --level=7 --memory-limit=1G --no-progress packages/core-contracts/src/RichText
-      - name: Test the Core backend on disposable MySQL
-        run: bash ci/backend.sh core

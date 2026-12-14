@@ -1,0 +1,3548 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Kampilo Core Contacts",
+        "version": "1.0.0",
+        "description": "Standard tenant-owned Contacts independent of Apps or login. Account credentials remain instance-private. Configured group assignments have no effective authentication rights before signed-mailbox proof and final actual account ownership; final acceptance consumes staged groups into existing membership_roles atomically. App presets are finite trusted manifest declarations. Tenant SuperAdmin is canonical protected per-tenant authority, never an account-global flag; DENY and actual token/client/App/license gates still apply. Own Contact completion changes only exact active proven own tenant fields. Legacy employees IDs/default DTO remain supported separately. Business App operations require a complete already-linked own tenant Contact; Core profile, MFA, recovery and setup stay reachable. Legacy actors without a Contact remain supported with their unchanged boundaries. No hosted mail/deployment claim."
+    },
+    "servers": [
+        {
+            "url": "/"
+        }
+    ],
+    "security": [
+        {
+            "TenantBearer": []
+        }
+    ],
+    "paths": {
+        "/api/v1/organisations/{organisation}/contacts": {
+            "get": {
+                "operationId": "core.contacts.list",
+                "x-permission": "core.users.view",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current tenant operation result; staged access is not active until recipient ownership proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContactsPage"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "core.contacts.create",
+                "x-permission": "core.users.create",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Current tenant operation result; staged access is not active until recipient ownership proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Mutation"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateContact"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/contacts/{resource}": {
+            "get": {
+                "operationId": "core.contacts.show",
+                "x-permission": "core.users.view",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "resource",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current tenant operation result; staged access is not active until recipient ownership proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ContactPage"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "core.contacts.update",
+                "x-permission": "core.users.edit",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "resource",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[1-9][0-9]*\"$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current tenant operation result; staged access is not active until recipient ownership proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Mutation"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateContact"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/contacts/{resource}/groups": {
+            "post": {
+                "operationId": "core.contacts.groups",
+                "x-permission": "core.groups.edit",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "resource",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[1-9][0-9]*\"$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current tenant operation result; staged access is not active until recipient ownership proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Mutation"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConfigureGroups"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/contacts/{resource}/invitations": {
+            "post": {
+                "operationId": "core.contacts.invitations",
+                "x-permission": "core.users.create",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "resource",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[1-9][0-9]*\"$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current tenant operation result; staged access is not active until recipient ownership proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Mutation"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/InviteContact"
+                            }
+                        }
+                    }
+                },
+                "x-conditional-permissions": {
+                    "configured_groups": ["core.groups.edit"]
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/contacts/{resource}/app-access": {
+            "post": {
+                "operationId": "core.contacts.app-access",
+                "x-permission": "core.groups.edit",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "resource",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[1-9][0-9]*\"$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current tenant operation result; staged access is not active until recipient ownership proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Mutation"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AppAccessInput"
+                            }
+                        }
+                    }
+                },
+                "x-additional-permissions": ["core.permissions.manage"]
+            }
+        },
+        "/api/v1/organisations/{organisation}/contacts/{resource}/account-status": {
+            "post": {
+                "operationId": "core.contacts.account-status",
+                "x-permission": "core.users.suspend",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "resource",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[1-9][0-9]*\"$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current tenant operation result; staged access is not active until recipient ownership proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Mutation"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AccountStatusInput"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/contacts/{resource}/super-admin": {
+            "post": {
+                "operationId": "core.contacts.super-admin",
+                "x-permission": "core.groups.edit",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "resource",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[1-9][0-9]*\"$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current tenant operation result; staged access is not active until recipient ownership proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Mutation"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SuperAdminInput"
+                            }
+                        }
+                    }
+                },
+                "x-additional-permissions": ["core.permissions.manage"],
+                "x-authorization-condition": "Current canonical tenant SuperAdmin, actual active linked confirmed target; new promotion requires configured target MFA and complete Contact."
+            }
+        },
+        "/api/v1/organisations/{organisation}/contact-profile": {
+            "get": {
+                "operationId": "core.contacts.own-profile.api.get",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current tenant operation result; staged access is not active until recipient ownership proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OwnProfile"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                },
+                "x-ownership": "Current active confirmed own account, tenant membership and explicit active Contact link only.",
+                "x-bearer-scopes": ["core.users.view"]
+            },
+            "patch": {
+                "operationId": "core.contacts.own-profile.api.patch",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\"[1-9][0-9]*\"$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current tenant operation result; staged access is not active until recipient ownership proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OwnProfile"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OwnProfileInput"
+                            }
+                        }
+                    }
+                },
+                "x-ownership": "Current active confirmed own account, tenant membership and explicit active Contact link only.",
+                "x-bearer-scopes": ["core.users.edit"]
+            }
+        },
+        "/organisations/{organisation}/contact-profile": {
+            "get": {
+                "operationId": "core.contacts.own-profile.web.get",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current tenant operation result; staged access is not active until recipient ownership proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OwnProfile"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    },
+                    "423": {
+                        "description": "Real framework recent-password900 confirmation required; no caller-supplied proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "x-ownership": "Current active confirmed own account, tenant membership and explicit active Contact link only."
+            },
+            "patch": {
+                "operationId": "core.contacts.own-profile.web.patch",
+                "parameters": [
+                    {
+                        "name": "organisation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current tenant operation result; staged access is not active until recipient ownership proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OwnProfile"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    },
+                    "423": {
+                        "description": "Real framework recent-password900 confirmation required; no caller-supplied proof.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication/scope/MFA/profile/version/closed-input conflict; no unauthorized effect.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/OwnProfileInput"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "SessionCookie": []
+                    }
+                ],
+                "x-ownership": "Current active confirmed own account, tenant membership and explicit active Contact link only."
+            }
+        },
+        "/contact-invitations/{invitation}": {
+            "get": {
+                "operationId": "core.contacts.mailbox.get",
+                "security": [
+                    {
+                        "SignedMailbox": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "invitation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "expires",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "signature",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Minimal signed mailbox preview: zero recipient/issuer User queries or identity writes.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WelcomePreview"
+                                }
+                            },
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Invalid ownership/authentication or signed URL.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Expired/consumed/revoked challenge or current tenant/contact/group authority changed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Existing account requires actual own normal login/activation; credentials never reset here.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Closed input/password policy failed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Bounded recipient rate limit.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "core.contacts.mailbox.post",
+                "security": [
+                    {
+                        "SignedMailbox": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "invitation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "expires",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "signature",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Final ownership proven; active link/member and exactly configured groups committed once.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Accepted"
+                                }
+                            }
+                        }
+                    },
+                    "302": {
+                        "description": "Accepted browser flow returns to current tenant.",
+                        "content": {
+                            "text/html": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Invalid ownership/authentication or signed URL.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Expired/consumed/revoked challenge or current tenant/contact/group authority changed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Existing account requires actual own normal login/activation; credentials never reset here.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Closed input/password policy failed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Bounded recipient rate limit.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WebError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AcceptInvitation"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "TenantBearer": {
+                "type": "http",
+                "scheme": "bearer"
+            },
+            "SessionCookie": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "kampilo_core_session"
+            },
+            "SignedMailbox": {
+                "type": "apiKey",
+                "in": "query",
+                "name": "signature"
+            }
+        },
+        "schemas": {
+            "Organisation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "name"],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "Contact": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "firstName",
+                    "lastName",
+                    "email",
+                    "phone",
+                    "address",
+                    "locale",
+                    "profileComplete",
+                    "version"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "firstName": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "lastName": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "email": {
+                        "type": ["string", "null"],
+                        "maxLength": 254,
+                        "format": "email"
+                    },
+                    "phone": {
+                        "type": ["string", "null"],
+                        "maxLength": 40
+                    },
+                    "address": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "street",
+                            "number",
+                            "postalCode",
+                            "city",
+                            "country"
+                        ],
+                        "properties": {
+                            "street": {
+                                "type": ["string", "null"],
+                                "maxLength": 255
+                            },
+                            "number": {
+                                "type": ["string", "null"],
+                                "maxLength": 40
+                            },
+                            "postalCode": {
+                                "type": ["string", "null"],
+                                "maxLength": 32
+                            },
+                            "city": {
+                                "type": ["string", "null"],
+                                "maxLength": 100
+                            },
+                            "country": {
+                                "type": ["string", "null"],
+                                "maxLength": 100
+                            }
+                        }
+                    },
+                    "locale": {
+                        "type": "string",
+                        "enum": ["nl", "fr", "en"]
+                    },
+                    "profileComplete": {
+                        "type": "boolean"
+                    },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                }
+            },
+            "Group": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "isProtected": {
+                        "type": "boolean"
+                    },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "membersCount": {
+                        "type": "integer",
+                        "minimum": 0
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "description",
+                    "type",
+                    "isProtected",
+                    "version",
+                    "membersCount"
+                ],
+                "additionalProperties": false
+            },
+            "HttpProblem": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "title", "status", "code", "request_id"],
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "pattern": "^urn:kampilo:problem:"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "minimum": 400,
+                        "maximum": 599
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "CoreAccount": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["email", "isOwnAccount", "profileUrl"],
+                "properties": {
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "isOwnAccount": {
+                        "type": "boolean"
+                    },
+                    "profileUrl": {
+                        "type": ["string", "null"],
+                        "enum": ["/settings/profile", null]
+                    }
+                }
+            },
+            "GroupSummary": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "name", "isProtected"],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "isProtected": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "EffectivePermission": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "permission": {
+                        "type": "string"
+                    },
+                    "appKey": {
+                        "type": "string"
+                    },
+                    "category": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "sensitive": {
+                        "type": "boolean"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["active", "inactive", "deprecated"]
+                    },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "allowed": {
+                        "type": "boolean"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "sources": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["id", "name", "effect", "isProtected"],
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "effect": {
+                                    "type": "string",
+                                    "enum": ["ALLOW", "DENY"]
+                                },
+                                "isProtected": {
+                                    "type": "boolean"
+                                }
+                            }
+                        }
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "appLabel": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "permission",
+                    "appKey",
+                    "category",
+                    "label",
+                    "description",
+                    "sensitive",
+                    "status",
+                    "version",
+                    "allowed",
+                    "reason",
+                    "sources",
+                    "key",
+                    "appLabel"
+                ],
+                "additionalProperties": false
+            },
+            "ConfiguredPermission": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "key",
+                    "label",
+                    "appKey",
+                    "appLabel",
+                    "category",
+                    "description",
+                    "sensitive",
+                    "status",
+                    "allowed",
+                    "reason",
+                    "sources"
+                ],
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "appKey": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "appLabel": {
+                        "type": "string"
+                    },
+                    "category": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "sensitive": {
+                        "type": "boolean"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["active", "inactive", "deprecated"]
+                    },
+                    "allowed": {
+                        "type": "boolean",
+                        "const": false
+                    },
+                    "reason": {
+                        "type": "string",
+                        "const": "configured_only"
+                    },
+                    "sources": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["id", "name", "effect", "isProtected"],
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "effect": {
+                                    "type": "string",
+                                    "enum": ["ALLOW", "DENY"]
+                                },
+                                "isProtected": {
+                                    "type": "boolean"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "AppAccess": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "appId",
+                    "appLabel",
+                    "available",
+                    "presetKey",
+                    "canManage",
+                    "presets"
+                ],
+                "properties": {
+                    "appId": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "appLabel": {
+                        "type": "string"
+                    },
+                    "available": {
+                        "type": "boolean"
+                    },
+                    "presetKey": {
+                        "type": ["string", "null"],
+                        "enum": ["user", "admin", null]
+                    },
+                    "canManage": {
+                        "type": "boolean"
+                    },
+                    "presets": {
+                        "type": "array",
+                        "maxItems": 2,
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": ["key", "label", "description"],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "enum": ["user", "admin"]
+                                },
+                                "label": {
+                                    "type": "string",
+                                    "maxLength": 120
+                                },
+                                "description": {
+                                    "type": "string",
+                                    "maxLength": 1000
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "ContactsPage": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["organisation", "contacts", "filters", "can"],
+                "properties": {
+                    "organisation": {
+                        "$ref": "#/components/schemas/Organisation"
+                    },
+                    "contacts": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["data", "nextCursor"],
+                        "properties": {
+                            "data": {
+                                "type": "array",
+                                "maxItems": 25,
+                                "items": {
+                                    "$ref": "#/components/schemas/Contact"
+                                }
+                            },
+                            "nextCursor": {
+                                "type": ["string", "null"],
+                                "format": "uuid"
+                            }
+                        }
+                    },
+                    "filters": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["search"],
+                        "properties": {
+                            "search": {
+                                "type": "string",
+                                "maxLength": 100
+                            }
+                        }
+                    },
+                    "can": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["create"],
+                        "properties": {
+                            "create": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            },
+            "ContactPage": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "organisation",
+                    "contact",
+                    "account",
+                    "security",
+                    "access",
+                    "groupOptions",
+                    "configuredPermissions",
+                    "effectivePermissions",
+                    "appAccess",
+                    "ownProfileUrl",
+                    "can"
+                ],
+                "properties": {
+                    "organisation": {
+                        "$ref": "#/components/schemas/Organisation"
+                    },
+                    "contact": {
+                        "$ref": "#/components/schemas/Contact"
+                    },
+                    "account": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/CoreAccount"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "security": {
+                        "anyOf": [
+                            {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                    "mfaEnabled",
+                                    "identityConfirmed",
+                                    "isSuperAdmin"
+                                ],
+                                "properties": {
+                                    "mfaEnabled": {
+                                        "type": "boolean"
+                                    },
+                                    "identityConfirmed": {
+                                        "type": "boolean"
+                                    },
+                                    "isSuperAdmin": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "access": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "membershipId",
+                            "membershipVersion",
+                            "status",
+                            "groups"
+                        ],
+                        "properties": {
+                            "membershipId": {
+                                "type": ["string", "null"],
+                                "format": "uuid"
+                            },
+                            "membershipVersion": {
+                                "type": ["integer", "null"],
+                                "minimum": 1
+                            },
+                            "status": {
+                                "type": ["string", "null"]
+                            },
+                            "groups": {
+                                "type": "array",
+                                "maxItems": 100,
+                                "items": {
+                                    "$ref": "#/components/schemas/GroupSummary"
+                                }
+                            }
+                        }
+                    },
+                    "groupOptions": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                            "$ref": "#/components/schemas/Group"
+                        }
+                    },
+                    "configuredPermissions": {
+                        "type": "array",
+                        "maxItems": 1000,
+                        "items": {
+                            "$ref": "#/components/schemas/ConfiguredPermission"
+                        }
+                    },
+                    "effectivePermissions": {
+                        "type": "array",
+                        "maxItems": 1000,
+                        "items": {
+                            "$ref": "#/components/schemas/EffectivePermission"
+                        }
+                    },
+                    "appAccess": {
+                        "type": "array",
+                        "maxItems": 50,
+                        "items": {
+                            "$ref": "#/components/schemas/AppAccess"
+                        }
+                    },
+                    "ownProfileUrl": {
+                        "type": ["string", "null"]
+                    },
+                    "can": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "editOwn",
+                            "manageSuperAdmin",
+                            "suspend",
+                            "reactivate",
+                            "edit",
+                            "invite",
+                            "manageGroups",
+                            "viewPermissions"
+                        ],
+                        "properties": {
+                            "editOwn": {
+                                "type": "boolean"
+                            },
+                            "manageSuperAdmin": {
+                                "type": "boolean"
+                            },
+                            "suspend": {
+                                "type": "boolean"
+                            },
+                            "reactivate": {
+                                "type": "boolean"
+                            },
+                            "edit": {
+                                "type": "boolean"
+                            },
+                            "invite": {
+                                "type": "boolean"
+                            },
+                            "manageGroups": {
+                                "type": "boolean"
+                            },
+                            "viewPermissions": {
+                                "type": "boolean"
+                            }
+                        }
+                    }
+                }
+            },
+            "Mutation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["data"],
+                "properties": {
+                    "data": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["id", "version"],
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "version": {
+                                "type": "integer",
+                                "minimum": 1
+                            },
+                            "exitUrl": {
+                                "type": "string",
+                                "const": "/organisations"
+                            }
+                        }
+                    }
+                }
+            },
+            "CreateContact": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "firstName",
+                    "lastName",
+                    "email",
+                    "phone",
+                    "addressStreet",
+                    "addressNumber",
+                    "addressPostalCode",
+                    "addressCity",
+                    "addressCountry",
+                    "locale",
+                    "idempotencyKey"
+                ],
+                "properties": {
+                    "firstName": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "lastName": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254
+                    },
+                    "phone": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "pattern": "^\\+?[0-9][0-9 ()\\-.]{5,39}$"
+                    },
+                    "addressStreet": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "addressNumber": {
+                        "type": "string",
+                        "maxLength": 40
+                    },
+                    "addressPostalCode": {
+                        "type": "string",
+                        "maxLength": 32
+                    },
+                    "addressCity": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "addressCountry": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "locale": {
+                        "type": "string",
+                        "enum": ["nl", "fr", "en"]
+                    },
+                    "idempotencyKey": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "UpdateContact": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "firstName",
+                    "lastName",
+                    "email",
+                    "phone",
+                    "addressStreet",
+                    "addressNumber",
+                    "addressPostalCode",
+                    "addressCity",
+                    "addressCountry",
+                    "locale",
+                    "version",
+                    "idempotencyKey"
+                ],
+                "properties": {
+                    "firstName": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "lastName": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254
+                    },
+                    "phone": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "pattern": "^\\+?[0-9][0-9 ()\\-.]{5,39}$"
+                    },
+                    "addressStreet": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "addressNumber": {
+                        "type": "string",
+                        "maxLength": 40
+                    },
+                    "addressPostalCode": {
+                        "type": "string",
+                        "maxLength": 32
+                    },
+                    "addressCity": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "addressCountry": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "locale": {
+                        "type": "string",
+                        "enum": ["nl", "fr", "en"]
+                    },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "idempotencyKey": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "ConfigureGroups": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["groupIds", "version", "idempotencyKey"],
+                "properties": {
+                    "groupIds": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "uniqueItems": true
+                    },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "idempotencyKey": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "loginEmail": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254,
+                        "description": "Optional compatibility input; no account is queried, prepared or linked."
+                    }
+                }
+            },
+            "InviteContact": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "groupIds",
+                    "loginEmail",
+                    "version",
+                    "idempotencyKey"
+                ],
+                "properties": {
+                    "groupIds": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "uniqueItems": true
+                    },
+                    "loginEmail": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254
+                    },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "idempotencyKey": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "AppAccessInput": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["appId", "presetKey", "version", "idempotencyKey"],
+                "properties": {
+                    "appId": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "presetKey": {
+                        "type": ["string", "null"],
+                        "enum": ["user", "admin", null]
+                    },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "idempotencyKey": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "loginEmail": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254,
+                        "description": "Optional compatibility input; no account is queried, prepared or linked."
+                    }
+                }
+            },
+            "AccountStatusInput": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "status",
+                    "version",
+                    "membershipVersion",
+                    "idempotencyKey"
+                ],
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": ["active", "suspended"]
+                    },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "membershipVersion": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "idempotencyKey": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "SuperAdminInput": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["enabled", "version", "idempotencyKey"],
+                "properties": {
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "idempotencyKey": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "OwnProfileInput": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "firstName",
+                    "lastName",
+                    "email",
+                    "phone",
+                    "addressStreet",
+                    "addressNumber",
+                    "addressPostalCode",
+                    "addressCity",
+                    "addressCountry",
+                    "locale",
+                    "version",
+                    "membershipVersion",
+                    "idempotencyKey"
+                ],
+                "properties": {
+                    "firstName": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "lastName": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "maxLength": 254
+                    },
+                    "phone": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "pattern": "^\\+?[0-9][0-9 ()\\-.]{5,39}$"
+                    },
+                    "addressStreet": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "addressNumber": {
+                        "type": "string",
+                        "maxLength": 40
+                    },
+                    "addressPostalCode": {
+                        "type": "string",
+                        "maxLength": 32
+                    },
+                    "addressCity": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "addressCountry": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "locale": {
+                        "type": "string",
+                        "enum": ["nl", "fr", "en"]
+                    },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "membershipVersion": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "idempotencyKey": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "OwnProfile": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "organisation",
+                    "contact",
+                    "membershipVersion",
+                    "submitUrl"
+                ],
+                "properties": {
+                    "organisation": {
+                        "$ref": "#/components/schemas/Organisation"
+                    },
+                    "contact": {
+                        "$ref": "#/components/schemas/Contact"
+                    },
+                    "membershipVersion": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "submitUrl": {
+                        "type": "string"
+                    }
+                }
+            },
+            "WelcomePreview": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "activationId",
+                    "token",
+                    "organisation",
+                    "email",
+                    "contactLabel",
+                    "accountMode",
+                    "passwordRules",
+                    "submitUrl",
+                    "invitationKind"
+                ],
+                "properties": {
+                    "activationId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "token": {
+                        "type": "string",
+                        "const": ""
+                    },
+                    "organisation": {
+                        "$ref": "#/components/schemas/Organisation"
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email"
+                    },
+                    "contactLabel": {
+                        "type": "string",
+                        "maxLength": 201
+                    },
+                    "accountMode": {
+                        "type": "string",
+                        "const": "new"
+                    },
+                    "passwordRules": {
+                        "type": "string"
+                    },
+                    "submitUrl": {
+                        "type": "string"
+                    },
+                    "invitationKind": {
+                        "type": "string",
+                        "const": "contact"
+                    }
+                }
+            },
+            "AcceptInvitation": {
+                "oneOf": [
+                    {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "token",
+                            "password",
+                            "password_confirmation"
+                        ],
+                        "properties": {
+                            "token": {
+                                "type": "string",
+                                "const": ""
+                            },
+                            "password": {
+                                "type": "string",
+                                "minLength": 8
+                            },
+                            "password_confirmation": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["token"],
+                        "properties": {
+                            "token": {
+                                "type": "string",
+                                "const": ""
+                            }
+                        }
+                    }
+                ]
+            },
+            "Accepted": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["organisationId"],
+                "properties": {
+                    "organisationId": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            },
+            "WebError": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["message"],
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    }
+                }
+            },
+            "ValidationError": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["message", "errors"],
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "errors": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

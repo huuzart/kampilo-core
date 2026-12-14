@@ -1,0 +1,1086 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Kampilo Core tenant custom domain requests",
+        "version": "1.1.0",
+        "description": "Requests and verification requests only. No active hostname, DNS ownership, HTTPS or automatic provider provisioning is implied. Additive Control JWS types domain_report_request and grant_domain_management use existing reviewed signer/verifier, exact instance and organisation, <=300-second lifetime. Custom hostname profile admits subdomains under be/nl/fr/de/eu/com/net/org/lu only; no general public-suffix or apex-domain support. Pending custom-domain withdrawal is a tenant-authorised, MFA-confirmed and idempotent soft cancellation. Cancelled records remain in the bounded full report; no external DNS, hosting or certificate deletion is implied."
+    },
+    "paths": {
+        "/api/v1/organisations/{organisation}/domains": {
+            "get": {
+                "operationId": "listOrganisationDomains",
+                "security": [
+                    {
+                        "session": []
+                    }
+                ],
+                "x-permission": "core.domains.manage",
+                "x-recent-mfa-required": false,
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "organisation",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Authorised tenant projection or idempotent result",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "organisation",
+                                        "domains",
+                                        "canManage",
+                                        "help"
+                                    ],
+                                    "properties": {
+                                        "organisation": {
+                                            "type": "object",
+                                            "required": ["id", "name"],
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        },
+                                        "domains": {
+                                            "type": "array",
+                                            "maxItems": 20,
+                                            "items": {
+                                                "$ref": "#/components/schemas/UserDomain"
+                                            }
+                                        },
+                                        "canManage": {
+                                            "type": "boolean",
+                                            "const": true
+                                        },
+                                        "help": {
+                                            "type": "object",
+                                            "required": [
+                                                "verification",
+                                                "activation",
+                                                "control"
+                                            ],
+                                            "properties": {
+                                                "verification": {
+                                                    "type": "string"
+                                                },
+                                                "activation": {
+                                                    "type": "string"
+                                                },
+                                                "control": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication or current tenant credentials are missing/invalid; safe problem response.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current membership/permission/MFA required",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Invisible tenant resource",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Replay/version conflict",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid input",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "requestOrganisationDomain",
+                "security": [
+                    {
+                        "session": []
+                    }
+                ],
+                "x-permission": "core.domains.manage",
+                "x-recent-mfa-required": true,
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "organisation",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Current authorised tenant domain projection; request does not activate hostname",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": ["data"],
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/UserDomain"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current membership/permission/MFA required",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Invisible tenant resource",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Replay/version conflict",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid input",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": ["hostname", "idempotency_key"],
+                                "properties": {
+                                    "hostname": {
+                                        "type": "string",
+                                        "maxLength": 253
+                                    },
+                                    "idempotency_key": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "Create a pending custom-domain request. A cancelled hostname owned by this same tenant may reopen its existing id only with a fresh idempotency key, a higher revision and a fresh DNS challenge. Historical create keys retain their original receipt and cannot reopen a cancelled request. The limit remains 20 historical distinct hostname records per tenant, including cancelled records; no external DNS is created."
+            }
+        },
+        "/api/v1/organisations/{organisation}/domains/{domain}/verification-requests": {
+            "post": {
+                "operationId": "requestDomainVerification",
+                "security": [
+                    {
+                        "session": []
+                    }
+                ],
+                "x-permission": "core.domains.manage",
+                "x-recent-mfa-required": true,
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "organisation",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "domain",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "Current authorised tenant domain projection; request does not activate hostname",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": ["data"],
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/UserDomain"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current membership/permission/MFA required",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Invisible tenant resource",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Replay/version conflict",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid input",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": ["revision", "idempotency_key"],
+                                "properties": {
+                                    "revision": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "idempotency_key": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/instance/domain-report": {
+            "post": {
+                "operationId": "readSignedTenantDomainReport",
+                "description": "Closed Control JWS, exact instance/environment/organisation, current provisioning and bounded lifetime. Not a bearer credential. Control accepts at most 32768 response bytes and at most 20 distinct historical domain records, including cancelled requests. Every prior domain id remains required; values at an unchanged revision must be identical. Higher revisions can represent cancellation or a fresh request without retaining obsolete ownership proof.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": ["document"],
+                                "properties": {
+                                    "document": {
+                                        "type": "string",
+                                        "maxLength": 16384
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Read-only report or narrow explicit grant receipt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "request_id",
+                                        "instance_id",
+                                        "organisation_id",
+                                        "generated_at",
+                                        "domains"
+                                    ],
+                                    "properties": {
+                                        "request_id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "instance_id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "organisation_id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "generated_at": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                        },
+                                        "domains": {
+                                            "type": "array",
+                                            "maxItems": 20,
+                                            "items": {
+                                                "$ref": "#/components/schemas/ReportedDomain"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Signature/context/lifetime invalid",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Replay or current authority conflict",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/instance/domain-management-grant": {
+            "post": {
+                "operationId": "grantOriginalResponsibleDomainManagement",
+                "description": "Retired Control tenant capability opt-in. Existing installed-instance signature and closed-document checks remain; verified documents return410 capability_retired before any grants, receipt writes or replay. Historical receipt reconciliation remains on the separate read-only command-receipt protocol.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": ["document"],
+                                "properties": {
+                                    "document": {
+                                        "type": "string",
+                                        "maxLength": 16384
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Read-only report or narrow explicit grant receipt",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "organisation_id",
+                                        "status",
+                                        "replayed"
+                                    ],
+                                    "properties": {
+                                        "organisation_id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "const": "domain_management_granted"
+                                        },
+                                        "replayed": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "First narrow grant committed; 200 is an authorized idempotent replay.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "organisation_id",
+                                        "status",
+                                        "replayed"
+                                    ],
+                                    "properties": {
+                                        "organisation_id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "status": {
+                                            "type": "string",
+                                            "const": "domain_management_granted"
+                                        },
+                                        "replayed": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Signature/context/lifetime invalid",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Replay or current authority conflict",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "Verified legacy grant refused with no rights/receipt writes.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": [
+                                        "type",
+                                        "title",
+                                        "status",
+                                        "code",
+                                        "request_id"
+                                    ],
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "pattern": "^urn:kampilo:problem:"
+                                        },
+                                        "title": {
+                                            "type": "string"
+                                        },
+                                        "status": {
+                                            "type": "integer",
+                                            "const": 410
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "const": "capability_retired"
+                                        },
+                                        "request_id": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "deprecated": true
+            }
+        },
+        "/api/v1/organisations/{organisation}/domains/{domain}": {
+            "delete": {
+                "operationId": "withdrawOrganisationDomain",
+                "security": [
+                    {
+                        "session": []
+                    }
+                ],
+                "x-permission": "core.domains.manage",
+                "x-recent-mfa-required": true,
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "organisation",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "in": "path",
+                        "name": "domain",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Withdrawn tenant domain projection, or exact authorised idempotent result; status cancelled, verificationRequested false, ownershipVerified false and hostingVerified false. No external DNS/hosting change.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "required": ["data"],
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/UserDomain"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Authentication or current tenant credentials are missing/invalid; safe problem response.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current membership/permission/MFA required",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            },
+                            "text/plain": {
+                                "schema": {
+                                    "type": "string",
+                                    "description": "Early canonical-origin refusal contains no account or tenant payload."
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Invisible tenant resource",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Replay/version conflict",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid input",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HttpProblem"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": ["revision", "idempotency_key"],
+                                "properties": {
+                                    "revision": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "idempotency_key": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "description": "Withdraw only this tenant-owned pending custom-domain request with current membership, core.domains.manage and fresh privileged MFA. The closed revision/idempotency_key input provides optimistic concurrency and actor/tenant-bound idempotent withdrawal. Existing standard tenant access stays reachable. Withdrawal cancels DNS verification intent and clears ownership/hosting proofs; it does not change external DNS records, hosting aliases or HTTPS certificates, and retains the same domain id for Control history. A hosted active address is refused. Reopening requires a new create idempotency key, higher revision and fresh DNS challenge; prior create/withdraw receipts cannot reopen or withdraw a later revision."
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "session": {
+                "type": "apiKey",
+                "in": "cookie",
+                "name": "kampilo_session"
+            }
+        },
+        "schemas": {
+            "ReportedDomain": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "hostname",
+                    "revision",
+                    "status",
+                    "ownershipVerified",
+                    "hostingVerified",
+                    "verificationRequested",
+                    "createdAt",
+                    "updatedAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "hostname": {
+                        "type": "string",
+                        "maxLength": 253
+                    },
+                    "revision": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "awaiting_dns",
+                            "awaiting_hosting",
+                            "cancelled"
+                        ]
+                    },
+                    "ownershipVerified": {
+                        "type": "boolean"
+                    },
+                    "hostingVerified": {
+                        "type": "boolean",
+                        "const": false
+                    },
+                    "verificationRequested": {
+                        "type": "boolean"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "allOf": [
+                    {
+                        "if": {
+                            "properties": {
+                                "status": {
+                                    "const": "awaiting_dns"
+                                }
+                            }
+                        },
+                        "then": {
+                            "properties": {
+                                "ownershipVerified": {
+                                    "const": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "if": {
+                            "properties": {
+                                "status": {
+                                    "const": "awaiting_hosting"
+                                }
+                            }
+                        },
+                        "then": {
+                            "properties": {
+                                "ownershipVerified": {
+                                    "const": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "if": {
+                            "properties": {
+                                "status": {
+                                    "const": "cancelled"
+                                }
+                            }
+                        },
+                        "then": {
+                            "properties": {
+                                "ownershipVerified": {
+                                    "const": false
+                                },
+                                "hostingVerified": {
+                                    "const": false
+                                },
+                                "verificationRequested": {
+                                    "const": false
+                                }
+                            }
+                        }
+                    }
+                ],
+                "description": "The same tenant-scoped id and historical hostname remain after cancellation. Higher revisions can represent withdrawal or a fresh request; cancelled records require false ownership/hosting proofs and false verification intent. Missing prior ids and changed values at an unchanged revision are rejected by Control."
+            },
+            "UserDomain": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "hostname",
+                    "revision",
+                    "status",
+                    "ownershipVerified",
+                    "hostingVerified",
+                    "verificationRequested",
+                    "createdAt",
+                    "updatedAt",
+                    "txt",
+                    "cname",
+                    "challengeExpiresAt",
+                    "controlStatus",
+                    "verificationError",
+                    "verificationAttemptedAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "hostname": {
+                        "type": "string",
+                        "maxLength": 253
+                    },
+                    "revision": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "awaiting_dns",
+                            "awaiting_hosting",
+                            "cancelled"
+                        ]
+                    },
+                    "ownershipVerified": {
+                        "type": "boolean"
+                    },
+                    "hostingVerified": {
+                        "type": "boolean",
+                        "const": false
+                    },
+                    "verificationRequested": {
+                        "type": "boolean"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updatedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "txt": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["name", "value"],
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "value": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "cname": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["name", "value"],
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "value": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "challengeExpiresAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "controlStatus": {
+                        "type": "string",
+                        "const": "not_confirmed"
+                    },
+                    "verificationError": {
+                        "type": ["string", "null"],
+                        "enum": [
+                            null,
+                            "access_revoked",
+                            "challenge_expired",
+                            "dns_timeout",
+                            "dns_unavailable",
+                            "response_limit",
+                            "resolver_unavailable",
+                            "txt_not_found"
+                        ]
+                    },
+                    "verificationAttemptedAt": {
+                        "type": ["string", "null"],
+                        "format": "date-time"
+                    }
+                },
+                "allOf": [
+                    {
+                        "if": {
+                            "properties": {
+                                "status": {
+                                    "const": "awaiting_dns"
+                                }
+                            }
+                        },
+                        "then": {
+                            "properties": {
+                                "ownershipVerified": {
+                                    "const": false
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "if": {
+                            "properties": {
+                                "status": {
+                                    "const": "awaiting_hosting"
+                                }
+                            }
+                        },
+                        "then": {
+                            "properties": {
+                                "ownershipVerified": {
+                                    "const": true
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "if": {
+                            "properties": {
+                                "status": {
+                                    "const": "cancelled"
+                                }
+                            }
+                        },
+                        "then": {
+                            "properties": {
+                                "ownershipVerified": {
+                                    "const": false
+                                },
+                                "hostingVerified": {
+                                    "const": false
+                                },
+                                "verificationRequested": {
+                                    "const": false
+                                }
+                            }
+                        }
+                    }
+                ],
+                "description": "The same tenant-scoped id and historical hostname remain after cancellation. Higher revisions can represent withdrawal or a fresh request; cancelled records require false ownership/hosting proofs and false verification intent. Missing prior ids and changed values at an unchanged revision are rejected by Control."
+            },
+            "HttpProblem": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "title", "status", "code", "request_id"],
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "pattern": "^urn:kampilo:problem:"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "minimum": 400,
+                        "maximum": 599
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            }
+        }
+    }
+}

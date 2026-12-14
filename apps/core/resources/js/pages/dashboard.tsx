@@ -1,11 +1,13 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { EmptyState, SectionHeading } from '@kampilo/ui';
 import { Button } from '@kampilo/ui/components/button';
-import { ArrowUpRight, Building2, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, Building2, Plus, ShieldCheck } from 'lucide-react';
 
 type Organisation = {
     id: string;
     name: string;
+    status?: string;
+    onboardingUrl?: string;
     workspaceUrl?: string;
 };
 export default function Dashboard({
@@ -13,7 +15,9 @@ export default function Dashboard({
 }: {
     organisations: Organisation[];
 }) {
-    const { auth } = usePage().props;
+    const { provisioning, auth } = usePage<{
+        provisioning?: { canCreate: boolean };
+    }>().props;
     return (
         <>
             <Head title="Mijn organisaties" />
@@ -26,6 +30,14 @@ export default function Dashboard({
                         Alles begint bij de juiste organisatie. Kies waar je
                         vandaag aan de slag wilt.
                     </SectionHeading>
+                    {provisioning?.canCreate && (
+                        <Button asChild className="min-h-11">
+                            <Link href="/organisations/create">
+                                <Plus className="size-4" aria-hidden="true" />
+                                Organisatie toevoegen
+                            </Link>
+                        </Button>
+                    )}
                 </div>
                 {auth.user?.profile_incomplete && (
                     <aside className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card p-5">
@@ -71,6 +83,7 @@ export default function Dashboard({
                                 <a
                                     key={organisation.id}
                                     href={
+                                        organisation.onboardingUrl ??
                                         organisation.workspaceUrl ??
                                         '/organisations/' + organisation.id
                                     }
@@ -91,8 +104,21 @@ export default function Dashboard({
                                     <h3 className="mt-6 text-lg leading-7 font-semibold break-words">
                                         {organisation.name}
                                     </h3>
-                                    <p className="mt-2 text-sm text-muted-foreground">Een eigen ruimte voor je team.</p>
-                                    <p className="mt-6 text-sm font-semibold text-primary-text">Dashboard openen</p>
+                                    <p className="mt-2 text-sm text-muted-foreground">
+                                        {organisation.status ===
+                                        'pending_license'
+                                            ? 'Bekijk de licentiestatus van je organisatie.'
+                                            : organisation.status ===
+                                                'license_blocked'
+                                              ? 'Je appgebruik is geblokkeerd; bekijk de licentie.'
+                                              : 'Een eigen ruimte voor je team.'}
+                                    </p>
+                                    <p className="mt-6 text-sm font-semibold text-primary-text">
+                                        {organisation.status &&
+                                        organisation.status !== 'active'
+                                            ? 'Organisatiestatus bekijken'
+                                            : 'Dashboard openen'}
+                                    </p>
                                 </a>
                             ))}
                         </div>

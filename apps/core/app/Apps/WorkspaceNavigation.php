@@ -2,8 +2,10 @@
 
 namespace App\Apps;
 
+use App\Licensing\VerifiedLicenses;
 use App\Models\User;
 use App\Notifications\NotificationService;
+use App\Organisations\OrganisationProvisioning;
 use App\Settings\OrganisationSettings;
 use App\Tenancy\OrganisationAccess;
 use Illuminate\Http\Request;
@@ -22,8 +24,17 @@ final class WorkspaceNavigation
     {
         $navigation = [$this->item('Organisaties', '/organisations', 'workspace', 'block', 'platform', 'organisations')];
         $actor = $request->user();
+        if ($actor instanceof User && app(OrganisationProvisioning::class)->canCreate($actor)) {
+            $navigation[] = $this->item('Licenties', '/installation/licenses', 'apps', 'block', 'platform', 'licenses');
+        }
         $id = $request->route('organisation');
         if (! $actor instanceof User || ! is_string($id)) {
+            return $navigation;
+        }
+        if ($request->routeIs('tenant.onboarding')) {
+            app(VerifiedLicenses::class)->tenantReadAuthority($actor, $id);
+            $navigation[] = $this->item('Mijn licentie', '/organisations/'.$id.'/onboarding', 'apps', 'block', 'settings');
+
             return $navigation;
         }
         app(OrganisationAccess::class)->resolve($actor, $id);
@@ -83,7 +94,7 @@ final class WorkspaceNavigation
     {
         $id = $request->route('organisation');
         if (! is_string($id)) {
-            return ['block' => 'platform', 'section' => $request->routeIs('dashboard', 'organisations.index') ? 'organisations' : null];
+            return ['block' => 'platform', 'section' => $request->routeIs('dashboard', 'organisations.index') ? 'organisations' : ($request->is('installation/licenses', 'installation/licenses/*') ? 'licenses' : null)];
         }
         $path = '/'.$request->path();
         $base = '/organisations/'.$id;

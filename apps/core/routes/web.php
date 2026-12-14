@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\DemoRequestController;
 use App\Http\Controllers\OrganisationController;
 use Illuminate\Support\Facades\Route;
 
-
-Route::redirect('/', '/login')->name('home');
+Route::get('/', [DemoRequestController::class, 'index'])->name('home');
+Route::post('/demo-requests', [DemoRequestController::class, 'store'])->middleware('throttle:5,1')->name('demo-requests.store');
+Route::post('/api/v1/demo-requests', [DemoRequestController::class, 'store'])->middleware('throttle:5,1')->name('demo-requests.api.store');
 
 Route::middleware(['auth', 'identity.ready'])->group(function (): void {
     Route::get('dashboard', [OrganisationController::class, 'index'])->name('dashboard');
@@ -15,13 +17,17 @@ Route::middleware(['auth', 'identity.ready'])->group(function (): void {
 });
 
 require __DIR__.'/settings.php';
+require __DIR__.'/organisation-onboarding.php';
 require __DIR__.'/invitations.php';
 
 require __DIR__.'/apps.php';
 require __DIR__.'/notifications.php';
 
+require __DIR__.'/licenses.php';
 
+require __DIR__.'/control-onboarding.php';
 
+require __DIR__.'/domains.php';
 
 require __DIR__.'/access.php';
 

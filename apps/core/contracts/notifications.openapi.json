@@ -1,0 +1,738 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Kampilo Core notification slice",
+        "version": "2.0.0-alpha.2",
+        "description": "Only implemented inbox and preferences operations. Bearer clients use finite opaque tenant-bound scoped credentials with current client, membership, app and resource checks; this is not an OAuth server. The equivalent browser routes use cookie sessions and CSRF. Notifications contain static registered generic text, never resource titles, internal notes, auth tokens or old sensitive previews. Each per-account/organisation active inbox holds at most 1000 items. Already-read history is archived in bounded batches when capacity is needed, without deleting audit or delivery receipts. A full unread inbox reports waiting_for_read and retains pending authorized recipients for retry; authorization suppression is separate. Archived history is available through state=archived with bounded continuation cursors and current resource checks. Archived items are read-only; time-based purge remains OPEN. List cursor order is ascending public UUID. Read and preference actions set explicit state; no unsafe arbitrary CRUD, push or digest operations are exposed."
+    },
+    "servers": [
+        {
+            "url": "/"
+        }
+    ],
+    "security": [
+        {
+            "scopedBearer": []
+        }
+    ],
+    "paths": {
+        "/api/v1/organisations/{organisation}/notifications": {
+            "parameters": [
+                {
+                    "name": "organisation",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            ],
+            "get": {
+                "operationId": "core.notifications.list",
+                "summary": "List currently visible personal inbox items in this organisation",
+                "description": "Requires core.notifications.read and each item's current app/resource permission. Unread count includes only currently authorised items. Defaults to all; up to 25 items per page. nextCursor is the last returned item id when more authorised results remain. Inbox visibility is rechecked even after materialization. capacityState is omitted by default and returned only with includeCapacity=1; the browser UI always receives it.",
+                "parameters": [
+                    {
+                        "name": "state",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": ["all", "unread", "archived"],
+                            "default": "all"
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "includeCapacity",
+                        "in": "query",
+                        "required": false,
+                        "description": "Explicitly opt in to the optional capacityState response field. Use includeCapacity=1. Omitted or 0 retains the existing closed v1 response shape.",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Current authorised projection; Cache-Control: private, no-store.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Inbox"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/notifications/{notification}/read": {
+            "parameters": [
+                {
+                    "name": "organisation",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                },
+                {
+                    "name": "notification",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            ],
+            "patch": {
+                "operationId": "core.notifications.set_read",
+                "summary": "Set own visible inbox item read/unread state",
+                "description": "Requires core.notifications.update plus current resource/app read permission. Organisation and recipient ownership are checked before changing state. Does not set an email read or delivered state.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReadState"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Own item state updated."
+                    },
+                    "401": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/notifications/{notification}/open": {
+            "parameters": [
+                {
+                    "name": "organisation",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                },
+                {
+                    "name": "notification",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            ],
+            "get": {
+                "operationId": "core.notifications.open",
+                "summary": "Resolve a currently authorised organisation-bound resource link",
+                "description": "Requires core.notifications.read. Rechecks current app/resource access and recipient ownership, then returns a safe relative link. The browser equivalent redirects to that link. The linked resource performs its own current authorization checks.",
+                "responses": {
+                    "200": {
+                        "description": "Current authorised projection; Cache-Control: private, no-store.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OpenLink"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/organisations/{organisation}/notification-preferences": {
+            "parameters": [
+                {
+                    "name": "organisation",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            ],
+            "get": {
+                "operationId": "core.notifications.preferences.read",
+                "summary": "Read own registered visible category email preferences",
+                "description": "Requires core.notifications.read and category app/resource permission. Email defaults off. In-app delivery remains the central inbox; this slice exposes no push, digest or quiet-hours controls.",
+                "responses": {
+                    "200": {
+                        "description": "Current authorised projection; Cache-Control: private, no-store.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Preferences"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "core.notifications.preferences.update",
+                "summary": "Set own organisation/category email preference",
+                "description": "Requires core.notifications.update and core.notifications.read; category must be registered and currently visible. Does not configure a provider or prove live email delivery. Unknown fields and categories are rejected.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PreferenceInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Own category preference stored."
+                    },
+                    "401": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Current authentication, context, scope, or validation rejection. No inaccessible resource metadata is disclosed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "scopedBearer": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "Opaque tenant-bound expiring token",
+                "description": "A separately registered limited client and current user grants intersect token abilities. Token/client revocation and expiry are checked on every operation. No browser token storage or implemented OAuth grants are implied."
+            }
+        },
+        "schemas": {
+            "Organisation": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "name"],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    }
+                }
+            },
+            "Inbox": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "organisation",
+                    "items",
+                    "unreadCount",
+                    "nextCursor",
+                    "state"
+                ],
+                "properties": {
+                    "organisation": {
+                        "$ref": "#/components/schemas/Organisation"
+                    },
+                    "items": {
+                        "type": "array",
+                        "maxItems": 25,
+                        "items": {
+                            "$ref": "#/components/schemas/InboxItem"
+                        }
+                    },
+                    "unreadCount": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000
+                    },
+                    "nextCursor": {
+                        "type": ["string", "null"],
+                        "format": "uuid"
+                    },
+                    "state": {
+                        "type": "string",
+                        "enum": ["all", "unread", "archived"]
+                    },
+                    "capacityState": {
+                        "type": "string",
+                        "enum": ["available", "waiting_for_read"],
+                        "description": "Present only when the caller explicitly opts in with includeCapacity=1."
+                    }
+                }
+            },
+            "InboxItem": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "eventId",
+                    "type",
+                    "category",
+                    "title",
+                    "text",
+                    "href",
+                    "readAt",
+                    "createdAt",
+                    "emailStatus"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "eventId": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "type": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "category": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "text": {
+                        "type": "string",
+                        "maxLength": 300
+                    },
+                    "href": {
+                        "type": "string",
+                        "pattern": "^/organisations/[a-f0-9-]+/notifications/[a-f0-9-]+/open$"
+                    },
+                    "readAt": {
+                        "type": ["string", "null"],
+                        "format": "date-time"
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "emailStatus": {
+                        "type": ["string", "null"],
+                        "enum": [
+                            null,
+                            "queued",
+                            "processing",
+                            "provideraccepted",
+                            "failed",
+                            "uncertain",
+                            "suppressed"
+                        ]
+                    }
+                }
+            },
+            "ReadState": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["read"],
+                "properties": {
+                    "read": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "OpenLink": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["href"],
+                "properties": {
+                    "href": {
+                        "type": "string",
+                        "pattern": "^/organisations/[a-f0-9-]+/[a-z0-9/_-]+$"
+                    }
+                }
+            },
+            "Preferences": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["organisation", "categories"],
+                "properties": {
+                    "organisation": {
+                        "$ref": "#/components/schemas/Organisation"
+                    },
+                    "categories": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Category"
+                        }
+                    }
+                }
+            },
+            "Category": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "label", "emailEnabled"],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "label": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "emailEnabled": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "PreferenceInput": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["category", "emailEnabled"],
+                "properties": {
+                    "category": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "emailEnabled": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "Problem": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type", "title", "status", "code", "request_id"],
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "pattern": "^urn:kampilo:problem:"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "integer",
+                        "enum": [401, 403, 404, 422, 429, 500]
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "request_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                }
+            }
+        }
+    }
+}

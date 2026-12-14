@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Database\CombellMySqlConnector;
+use App\Domains\DomainTxtResolver;
+use App\Domains\ProcessDnsTxtResolver;
 use App\Http\Middleware\CanonicalHost;
 use App\Identity\VerificationMailChannel;
 use Carbon\CarbonImmutable;
@@ -19,6 +22,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(DomainTxtResolver::class, ProcessDnsTxtResolver::class);
+        $this->app->bind('db.connector.mysql', CombellMySqlConnector::class);
         $this->app->bind(MailChannel::class, VerificationMailChannel::class);
     }
 

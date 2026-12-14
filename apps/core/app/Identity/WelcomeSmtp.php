@@ -6,6 +6,7 @@ use App\Mail\StrictSmtpProfile;
 use Illuminate\Mail\MailManager;
 use Illuminate\Notifications\Messages\MailMessage;
 
+/** Dedicated Control-onboarding transport; ordinary identity mail remains disabled. */
 final class WelcomeSmtp
 {
     public const MAILER = 'kampilo_welcome_test';

@@ -20,6 +20,7 @@ use App\Security\CentralRolePresetRegistry;
 use App\Security\CorePermissions;
 use App\Security\CurrentAuthorization;
 use App\Security\DenyAccess;
+use App\Security\ManagedAccess;
 use App\Security\PrivilegedMfa;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -51,7 +52,14 @@ class PlatformServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(AccessPolicy::class, DenyAccess::class);
+        $this->app->bind(AccessPolicy::class, function (): AccessPolicy {
+            if (config('control_onboarding.management') === 'control'
+                && app(\App\Licensing\VerifiedLicenses::class)->trustedKeys() === []) {
+                return new DenyAccess;
+            }
+
+            return app(ManagedAccess::class);
+        });
         $this->app->singleton(InstalledApps::class);
         $this->app->singleton(ProjectAppRegistry::class);
         $this->app->singleton(WorkspaceNotices::class);
