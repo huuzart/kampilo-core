@@ -39,7 +39,7 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
-          tools: phpunit:12
+          tools: phpunit:12.5.37, pint:1.32.2, phpstan:2.2.16
       - name: Check offline and corrupted downloads
         run: node --test ci/runtime.test.mjs
       - name: Use the verified Core CLI
@@ -78,5 +78,9 @@ jobs:
           pnpm --filter @kampilo/ui test
       - name: Build the published Core frontend
         run: pnpm --filter @kampilo/core build
+      - name: Check standalone PHP source
+        run: |
+          pint --test packages/core-contracts/src/RichText apps/core/tests/Unit/RichTextDocumentTest.php
+          phpstan analyse --level=7 --memory-limit=1G --no-progress packages/core-contracts/src/RichText
       - name: Test rich text
         run: phpunit --no-configuration --bootstrap tests/bootstrap.php apps/core/tests/Unit/RichTextDocumentTest.php
