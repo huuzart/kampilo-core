@@ -1,7 +1,7 @@
 name: Kampilo Core
 on:
   push:
-    branches: [main, codex/public-core-ci]
+    branches: [main]
   pull_request:
     branches: [main]
 
