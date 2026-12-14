@@ -1,0 +1,18 @@
+packages:
+  - apps/*
+  - packages/*
+publicHoistPattern:
+  - '@inertiajs/core'
+onlyBuiltDependencies:
+  - '@tailwindcss/oxide'
+  - esbuild
+  - vite-plus
+overrides:
+  'vite@*': 'npm:@voidzero-dev/vite-plus-core@1.5.1'
+  'vitest@*': '5.1.0'
+  'ws@8': '8.23.0'
+  'tinypool@2.1.0': '2.1.2'
+  'source-map-js@1.2.1': '1.2.2'
+  'shell-quote@1.9.0': '1.11.0'
+  'undici@8.11.2': '8.12.2'
+  'fast-uri@3.1.8': '3.1.9'

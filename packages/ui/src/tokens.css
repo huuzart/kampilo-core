@@ -1,0 +1,250 @@
+@import '@fontsource-variable/plus-jakarta-sans/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
+
+/* Latest approved direction: violet, coral, mint; all apps use these tokens. */
+@theme inline {
+    --font-sans:
+        'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+    --radius-sm: var(--radius-small-control);
+    --radius-md: var(--radius-control);
+    --radius-lg: var(--radius-card);
+    --radius-xl: var(--radius-dialog);
+    --radius-2xl: var(--radius-panel);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-surface: var(--surface);
+    --color-surface-muted: var(--surface-muted);
+    --color-text-primary: var(--text-primary);
+    --color-text-secondary: var(--text-secondary);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-text: var(--primary-text);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-active: var(--primary-active);
+    --color-primary-subtle: var(--primary-subtle);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-hover: var(--secondary-hover);
+    --color-success-text: var(--success-text);
+    --color-warning-text: var(--warning-text);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-terracotta: var(--terracotta);
+    --color-terracotta-hover: var(--terracotta-hover);
+    --color-terracotta-subtle: var(--terracotta-subtle);
+    --color-ochre: var(--ochre);
+    --color-ochre-subtle: var(--ochre-subtle);
+
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-danger: var(--danger);
+    --color-info: var(--info);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-border-strong: var(--border-strong);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+    color-scheme: light;
+    --background: #f4f6f8;
+    --surface: #ffffff;
+    --surface-muted: #f1f3f7;
+    --primary: #6c5ce7;
+    --primary-text: #5946ce;
+    --primary-hover: #5d4bd5;
+    --primary-active: #4e3bc0;
+    --primary-subtle: #eeebff;
+    --primary-foreground: #ffffff;
+    --terracotta: #ff7675;
+    --terracotta-hover: #f45f61;
+    --terracotta-subtle: #fff0ef;
+    --ochre: #f7cf73;
+    --ochre-subtle: #fff7e2;
+    --text-primary: #22262b;
+    --text-secondary: #616775;
+    --text-muted: #6b7280;
+    --foreground: var(--text-primary);
+    --card: var(--surface);
+    --card-foreground: var(--foreground);
+    --popover: var(--surface);
+    --popover-foreground: var(--foreground);
+    --secondary: var(--terracotta);
+    --secondary-hover: var(--terracotta-hover);
+    --secondary-foreground: #332026;
+    --muted: var(--surface-muted);
+    --muted-foreground: var(--text-secondary);
+    --accent: #e8f8f5;
+    --accent-foreground: #342084;
+    --border: #e1e5eb;
+    --border-strong: #c8cdd7;
+    --input: #868c99;
+    --ring: var(--primary);
+    --success: #00b894;
+    --success-text: #006b55;
+    --warning: #f7cf73;
+    --warning-text: #705005;
+    --danger: #d32e46;
+    --info: #5c68a3;
+    --destructive: var(--danger);
+    --destructive-foreground: #ffffff;
+    --chart-1: var(--primary);
+    --chart-2: var(--terracotta);
+    --chart-3: var(--ochre);
+    --chart-4: var(--success);
+    --chart-5: var(--info);
+    --radius-small-control: 0.5rem;
+    --radius-control: 0.75rem;
+    --radius-card: 0.75rem;
+    --radius-dialog: 1rem;
+    --radius-panel: 1rem;
+    --radius: var(--radius-card);
+    --sidebar: var(--surface);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: var(--primary-subtle);
+    --sidebar-accent-foreground: var(--primary-text);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+}
+
+.dark {
+    color-scheme: dark;
+    --background: #181923;
+    --surface: #222430;
+    --surface-muted: #2d2f3d;
+    --primary: #a99bff;
+    --primary-text: #b8adff;
+    --primary-hover: #b8adff;
+    --primary-active: #c7bfff;
+    --primary-subtle: #36304f;
+    --primary-foreground: #181923;
+    --terracotta: #ff9695;
+    --terracotta-hover: #ffaeac;
+    --terracotta-subtle: #4a3038;
+    --ochre: #f7cf73;
+    --ochre-subtle: #403727;
+    --text-primary: #f4f3f8;
+    --text-secondary: #c5c4d0;
+    --text-muted: #b1b1c1;
+    --muted-foreground: var(--text-secondary);
+    --secondary-foreground: #332026;
+    --accent: #233e39;
+    --accent-foreground: #ccf0e5;
+    --border: #3c3e4e;
+    --border-strong: #5b5e74;
+    --input: #7d8098;
+    --success: #58d6b6;
+    --success-text: #76e4c7;
+    --warning: #f7cf73;
+    --warning-text: #f7cf73;
+    --danger: #ff899b;
+    --info: #b1baff;
+    --destructive-foreground: #181923;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0s !important;
+        animation-duration: 0s !important;
+    }
+}
+
+.kampilo-rich-text {
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+.kampilo-rich-text p + p {
+    margin-top: 0.75rem;
+}
+.kampilo-rich-text h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 1rem 0 0.5rem;
+}
+.kampilo-rich-text h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0.75rem 0 0.5rem;
+}
+.kampilo-rich-text ul {
+    list-style: disc;
+    padding-inline-start: 1.5rem;
+}
+.kampilo-rich-text ol {
+    list-style: decimal;
+    padding-inline-start: 1.5rem;
+}
+.kampilo-rich-text blockquote {
+    border-inline-start: 3px solid var(--border-strong);
+    padding-inline-start: 1rem;
+    margin: 1rem 0;
+}
+.kampilo-rich-text a {
+    color: var(--primary-text);
+    text-decoration: underline;
+}
+.kampilo-rich-text hr {
+    border-top: 1px solid var(--border-strong);
+    margin: 1rem 0;
+}
+.kampilo-rich-text table {
+    border-collapse: collapse;
+    width: 100%;
+    table-layout: fixed;
+    margin: 0.75rem 0;
+}
+.kampilo-rich-text td,
+.kampilo-rich-text th {
+    border: 1px solid var(--border-strong);
+    padding: 0.5rem;
+    vertical-align: top;
+    position: relative;
+}
+.kampilo-rich-text th {
+    background: var(--muted);
+    font-weight: 700;
+}
+.kampilo-rich-text .selectedCell {
+    background: var(--primary-subtle);
+}
+.kampilo-rich-text .is-editor-empty:first-child::before {
+    color: var(--muted-foreground);
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+}
