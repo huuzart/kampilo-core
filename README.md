@@ -1,0 +1,2 @@
+# kampilo-core
+Kampilo Core
