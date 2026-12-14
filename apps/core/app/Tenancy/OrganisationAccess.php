@@ -2,10 +2,10 @@
 
 namespace App\Tenancy;
 
-use App\Security\AccessPolicy;
 use App\Models\Membership;
 use App\Models\Organisation;
 use App\Models\User;
+use App\Security\AccessPolicy;
 use App\Security\GroupPermissions;
 use Illuminate\Support\Facades\DB;
 

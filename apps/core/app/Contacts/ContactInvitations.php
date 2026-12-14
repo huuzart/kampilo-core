@@ -4,8 +4,8 @@ namespace App\Contacts;
 
 use App\Concerns\PasswordValidationRules;
 use App\Identity\Access\AccessManagement;
-use App\Security\AccessPolicy;
 use App\Models\User;
+use App\Security\AccessPolicy;
 use App\Security\PrivilegedMfa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;

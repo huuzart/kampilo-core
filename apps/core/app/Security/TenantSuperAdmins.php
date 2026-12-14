@@ -4,7 +4,6 @@ namespace App\Security;
 
 use App\Apps\InstalledApps;
 use App\Contacts\CatalogProfiles;
-use App\Security\AccessPolicy;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;

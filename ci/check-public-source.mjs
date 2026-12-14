@@ -12,7 +12,7 @@ for (const entry of files) {
     }
     const bytes = execFileSync('git', ['cat-file', 'blob', oid], { maxBuffer: 2 * 1024 * 1024 });
     if (bytes.includes(0) || sensitive.test(bytes.toString('utf8')) ||
-        (file !== '.gitignore' && file !== process.argv[1].split('/').slice(-2).join('/') && restricted.test(bytes.toString('utf8')))) throw new Error(`PUBLIC_SOURCE_CONTENT_REFUSED ${file}`);
+        (file !== process.argv[1].split('/').slice(-2).join('/') && restricted.test(file === '.gitignore' ? bytes.toString('utf8').replace(/^\.env(?:\.\*)?$/gmu, '') : bytes.toString('utf8')))) throw new Error(`PUBLIC_SOURCE_CONTENT_REFUSED ${file}`);
 }
 
 if (allowed.size) throw new Error('Review removed files in ci/paths.json');

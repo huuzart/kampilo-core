@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted && "$CI" == true ]]
-case "$1" in
-    core) set -- phpunit.xml ;;
-    apps) set -- ../../packages/{projects,kitchen,notes}/phpunit.xml ;;
-    *) exit 2 ;;
-esac
+[[ $# -ge 1 ]]
+for spec in "$@"; do
+    [[ "$spec" == core || "$spec" =~ ^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*(,[a-z][a-z0-9-]*)*$ ]] || exit 2
+done
 export APP_ENV=testing APP_URL=http://localhost BCRYPT_ROUNDS=4 CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array
 export DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=kampilo_ci_core DB_USERNAME=kampilo_ci
 APP_KEY="base64:$(openssl rand -base64 32)"
@@ -38,7 +37,15 @@ for ($attempt = 0; $attempt < 60; ++$attempt) {
 }
 exit(1);'
 php artisan route:list --except-vendor > "$RUNNER_TEMP/routes.txt"
-for suite in "$@"; do
+for spec in "$@"; do
+    suite=phpunit.xml
+    if [[ "$spec" != core ]]; then
+        package=$(cut -d : -f1 <<< "$spec")
+        composition=$(cut -d : -f2 <<< "$spec")
+        [[ ",$composition," == *",$package,"* ]] || exit 2
+        node ../../tools/composition/compose.mjs --appset "$composition"
+        suite="../../packages/$package/phpunit.xml"
+    fi
     echo "$suite"
     php vendor/bin/phpunit --configuration "$suite" --fail-on-empty-test-suite --no-progress
 done

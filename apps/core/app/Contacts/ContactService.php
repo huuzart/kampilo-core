@@ -4,8 +4,8 @@ namespace App\Contacts;
 
 use App\Apps\InstalledApps;
 use App\Identity\Access\AccessManagement;
-use App\Security\AccessPolicy;
 use App\Models\User;
+use App\Security\AccessPolicy;
 use App\Security\CentralPermissionRegistry;
 use App\Security\PermissionDecisions;
 use App\Security\PrivilegedMfa;

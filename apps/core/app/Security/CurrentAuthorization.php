@@ -5,7 +5,6 @@ namespace App\Security;
 use App\Apps\InstalledApps;
 use App\Apps\OrganisationProjectAppAccess;
 use App\Contacts\ContactData;
-use App\Security\AccessPolicy;
 use App\Models\CoreAccessToken;
 use App\Models\User;
 use App\Tenancy\OrganisationAccess;
