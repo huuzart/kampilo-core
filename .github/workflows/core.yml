@@ -1,7 +1,7 @@
 name: Kampilo Core
 on:
   push:
-    branches: [main]
+    branches: [main, 'codex/proviand-workspace-menu']
   pull_request:
     branches: [main]
 
