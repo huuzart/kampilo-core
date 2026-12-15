@@ -14,6 +14,7 @@ export type AppWorkspace = {
     links: Destination[];
     configuration: Destination[];
     reports: Destination[];
+    sections?: { label: string; items: Destination[] }[];
     project: { id: string; name: string } | null;
     switches: Destination[];
     projectIndex: string;
@@ -90,6 +91,9 @@ function DestinationMenu({
 
 export function AppWorkspaceMenu({ menu }: { menu: AppWorkspace }) {
     const accessHelp = menu.projectAccessHelp ?? [];
+    const sections = menu.sections ?? [
+        { label: 'Rapporten', items: menu.reports },
+    ];
 
     return (
         <div className="grid gap-2 border-b border-border bg-card px-4 py-3 sm:px-6">
@@ -103,11 +107,13 @@ export function AppWorkspaceMenu({ menu }: { menu: AppWorkspace }) {
                 {menu.links.map((item) => (
                     <DestinationLink key={item.href} item={item} />
                 ))}
+                {sections.map(({ label, items }) => (
+                    <DestinationMenu key={label} label={label} items={items} />
+                ))}
                 <DestinationMenu
                     label="Configuratie"
                     items={menu.configuration}
                 />
-                <DestinationMenu label="Rapporten" items={menu.reports} />
             </nav>
             {menu.project && (
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-border pt-2">

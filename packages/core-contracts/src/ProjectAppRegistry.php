@@ -22,12 +22,23 @@ final class ProjectAppRegistry
                 throw new InvalidArgumentException('INVALID_PROJECT_APP_ROLE');
             }
         }
+        foreach ($app->menuGroups as $group => $label) {
+            if (! preg_match('/\A[a-z][a-z0-9-]*\z/', $group) || $group === 'configuration' || trim($label) === '') {
+                throw new InvalidArgumentException('INVALID_PROJECT_APP_MENU_GROUP');
+            }
+        }
+        $groups = ['work', 'reports', ...array_keys($app->menuGroups)];
         foreach ($app->destinations as $route => $destination) {
             if (! preg_match('/\A[a-z][a-z0-9._-]*\z/', $route) || trim($destination['label']) === ''
                 || ! array_any($app->roles, fn (array $role): bool => isset($role['actions'][$destination['action']]))
-                || ! in_array($destination['group'], ['work', 'reports'], true)
+                || ! in_array($destination['group'], $groups, true)
                 || $destination['action'] === $app->archiveRead) {
                 throw new InvalidArgumentException('INVALID_PROJECT_APP_DESTINATION');
+            }
+        }
+        foreach ($app->settings as $setting) {
+            if (isset($setting['group']) && ! array_key_exists($setting['group'], $app->menuGroups)) {
+                throw new InvalidArgumentException('INVALID_PROJECT_APP_SETTING_GROUP');
             }
         }
         $this->apps[$app->id] = $app;

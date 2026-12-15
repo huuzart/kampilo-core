@@ -7,8 +7,9 @@ final readonly class ProjectApp
 {
     /** @param array<string,array{label:string,actions:array<string,string>}> $roles
      * @param  list<string>  $archiveActions
-     * @param  array<string,array{label:string,action:string,group:'work'|'reports',requires?:list<string>}>  $destinations  Keyed by named web route.
-     * @param  array<string,array{label:string,action:string}>  $settings  Keyed by named organisation web route.
+     * @param  array<string,array{label:string,action:string,group:string,requires?:list<string>}>  $destinations  Keyed by named web route.
+     * @param  array<string,array{label:string,action:string,group?:string}>  $settings  Keyed by named organisation web route.
+     * @param  array<string,string>  $menuGroups  Ordered labels keyed by destination group.
      */
     public function __construct(
         public string $id,
@@ -22,6 +23,7 @@ final readonly class ProjectApp
         public array $archiveActions = [],
         public array $destinations = [],
         public array $settings = [],
+        public array $menuGroups = [],
     ) {}
 
     /** @return array<string,string> */
