@@ -87,3 +87,29 @@ jobs:
         run: |
           pint --test packages/core-contracts/src/RichText apps/core/tests/Unit/RichTextDocumentTest.php
           phpstan analyse --level=7 --memory-limit=1G --no-progress packages/core-contracts/src/RichText
+
+      - name: Generate an audited Crew candidate lock
+        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/crew' && github.event.head_commit.message == 'Check and resolve the Crew security lock'
+        run: |
+          set -euo pipefail
+          candidate="$(mktemp -d "$RUNNER_TEMP/crew-lock.XXXXXXXX")"
+          mkdir -p "$candidate/apps/core" "$candidate/packages"
+          cp apps/core/composer.json apps/core/composer.lock "$candidate/apps/core/"
+          cp -R packages/core-contracts "$candidate/packages/core-contracts"
+          php -r 'exit(PHP_VERSION === "8.4.28" && phpversion("mysqlnd") === "mysqlnd 8.4.28" ? 0 : 1);'
+          (
+            cd "$candidate/apps/core"
+            composer_cli() { php "$(command -v composer)" --no-interaction "$@"; }
+            composer_cli update \
+              symfony/error-handler:8.1.15 symfony/http-foundation:8.1.15 symfony/http-kernel:8.1.15 \
+              symfony/mailer:8.1.15 symfony/mime:8.1.15 symfony/routing:8.1.15 symfony/serializer:8.1.15 \
+              vlucas/phpdotenv:5.8.1 --no-install --no-scripts --no-plugins --minimal-changes
+            composer_cli validate --no-check-publish
+            composer_cli audit --locked --no-dev
+          )
+          cmp apps/core/composer.json "$candidate/apps/core/composer.json"
+          diff -u --label a/apps/core/composer.lock apps/core/composer.lock \
+              --label b/apps/core/composer.lock "$candidate/apps/core/composer.lock" > "$candidate/public-lock.patch" || test "$?" -eq 1
+          test -s "$candidate/public-lock.patch"
+          sha256sum "$candidate/apps/core/composer.lock"
+          gzip -n -c "$candidate/public-lock.patch" | base64 -w 3000 | sed 's/^/CREW_LOCK_BLOCK /'
