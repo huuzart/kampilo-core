@@ -12,6 +12,7 @@ import {
     defaultRelationType,
     kindLabels,
     relationDetailLabel,
+    relationFamily,
     relationLabels,
     relationTypesFor,
 } from './catalog-types';
@@ -343,6 +344,11 @@ export function CatalogForm({
                                     </option>
                                 ))}
                         </select>
+                        {relationFamily(form.data.relationType) === 'sibling' && form.data.relationType !== 'sibling' && (
+                            <p className="text-sm text-muted-foreground">
+                                Op de andere fiche staat ‘Broer of zus’.
+                            </p>
+                        )}
                     </div>
                     <CatalogField
                         label={relationDetailLabel(form.data.relationType)}

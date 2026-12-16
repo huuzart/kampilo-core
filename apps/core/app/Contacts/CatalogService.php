@@ -336,10 +336,10 @@ final class CatalogService
         $other = $this->find($context, $input['targetContactId']);
         abort_unless($contact->archived_at === null && $other->archived_at === null && (int) $contact->id !== (int) $other->id, 409, 'contact_relation_invalid');
         $type = $input['type'];
-        $personal = in_array($type, ['personal', 'spouse', 'father', 'mother', 'son', 'daughter'], true);
+        $personal = in_array($type, CatalogInput::PERSONAL_RELATIONS, true);
         if ($personal) {
             abort_unless($contact->kind === 'person' && $other->kind === 'person', 422, 'contact_relation_kind_invalid');
-            [$source, $target] = in_array($type, ['personal', 'spouse'], true) && $contact->id > $other->id
+            [$source, $target] = in_array($type, ['personal', 'spouse', 'sibling'], true) && $contact->id > $other->id
                 ? [$other, $contact] : [$contact, $other];
         } else {
             [$source, $target] = $contact->kind === 'company' ? [$contact, $other] : [$other, $contact];
@@ -357,7 +357,12 @@ final class CatalogService
         if ($personal) {
             sort($pair, SORT_NUMERIC);
         }
-        $key = hash('sha256', implode(':', [...$pair, in_array($type, ['father', 'mother', 'son', 'daughter'], true) ? 'parent-child' : $type]));
+        $family = match (true) {
+            in_array($type, CatalogInput::PARENT_CHILD_RELATIONS, true) => 'parent-child',
+            in_array($type, CatalogInput::SIBLING_RELATIONS, true) => 'sibling',
+            default => $type,
+        };
+        $key = hash('sha256', implode(':', [...$pair, $family]));
         abort_if(DB::table('contact_relations')->where('organisation_id', $context->organisationId)->where('open_key', $key)->exists(), 409, 'contact_relation_exists');
         $id = DB::table('contact_relations')->insertGetId(['organisation_id' => $context->organisationId, 'public_id' => (string) Str::uuid7(), 'source_contact_id' => $source->id, 'target_contact_id' => $target->id, 'type' => $type, 'function' => $input['function'] ?? null, 'started_at' => now()->utc(), 'open_key' => $key, 'version' => 1, 'created_at' => now(), 'updated_at' => now()]);
 
@@ -453,6 +458,9 @@ final class CatalogService
             'mother' => $forward ? 'Moeder' : 'Kind',
             'son' => $forward ? 'Zoon' : 'Ouder',
             'daughter' => $forward ? 'Dochter' : 'Ouder',
+            'brother' => $forward ? 'Broer' : 'Broer of zus',
+            'sister' => $forward ? 'Zus' : 'Broer of zus',
+            'sibling' => 'Broer of zus',
             default => 'Zakelijke partner',
         };
     }

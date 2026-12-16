@@ -3,10 +3,18 @@
 namespace App\Contacts;
 
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 final class CatalogInput
 {
+    public const PARENT_CHILD_RELATIONS = ['father', 'mother', 'son', 'daughter'];
+
+    public const SIBLING_RELATIONS = ['brother', 'sister', 'sibling'];
+
+    public const PERSONAL_RELATIONS = ['personal', 'spouse', ...self::PARENT_CHILD_RELATIONS, ...self::SIBLING_RELATIONS];
+
+    private const RELATIONS = ['employee', 'contact', 'billing', 'branch', 'partner', ...self::PERSONAL_RELATIONS];
     /**
      * @param  array<string,mixed>  $input
      * @return array<string,mixed>
@@ -35,7 +43,7 @@ final class CatalogInput
                 $rules['parentContactId'] = ['required', 'uuid'];
             }
             if ($operation === 'related-create') {
-                $rules += ['relationType' => ['required', 'in:employee,contact,billing,branch,partner,personal,spouse,father,mother,son,daughter'], 'function' => ['nullable', 'string', 'max:160']];
+                $rules += ['relationType' => ['required', Rule::in(self::RELATIONS)], 'function' => ['nullable', 'string', 'max:160']];
             }
             if ($nameOnly) {
                 abort_unless($kind === 'person' && in_array($operation, ['create', 'update'], true), 422);
@@ -49,7 +57,7 @@ final class CatalogInput
         } elseif ($operation === 'branch-parent') {
             $rules += ['targetContactId' => ['required', 'uuid'], 'parentRelationId' => ['required', 'uuid']];
         } elseif ($operation === 'relation-create') {
-            $rules += ['targetContactId' => ['required', 'uuid'], 'type' => ['required', 'in:employee,contact,billing,branch,partner,personal,spouse,father,mother,son,daughter'], 'function' => ['nullable', 'string', 'max:160']];
+            $rules += ['targetContactId' => ['required', 'uuid'], 'type' => ['required', Rule::in(self::RELATIONS)], 'function' => ['nullable', 'string', 'max:160']];
         } elseif ($operation === 'relation-update') {
             $rules += ['function' => ['present', 'nullable', 'string', 'max:160']];
         } else {

@@ -56,7 +56,10 @@ export type CatalogRelation = {
         | 'father'
         | 'mother'
         | 'son'
-        | 'daughter';
+        | 'daughter'
+        | 'brother'
+        | 'sister'
+        | 'sibling';
     label: string;
     function: string | null;
     startedAt: string;
@@ -130,16 +133,36 @@ export const relationLabels: Record<CatalogRelation['type'], string> = {
     mother: 'Moeder',
     son: 'Zoon',
     daughter: 'Dochter',
+    brother: 'Broer',
+    sister: 'Zus',
+    sibling: 'Broer of zus',
 };
 
-export const personalRelationTypes: CatalogRelation['type'][] = [
-    'personal',
-    'spouse',
+const parentChildRelationTypes: CatalogRelation['type'][] = [
     'father',
     'mother',
     'son',
     'daughter',
 ];
+
+const siblingRelationTypes: CatalogRelation['type'][] = [
+    'brother',
+    'sister',
+    'sibling',
+];
+
+export const personalRelationTypes: CatalogRelation['type'][] = [
+    'personal',
+    'spouse',
+    ...parentChildRelationTypes,
+    ...siblingRelationTypes,
+];
+
+export function relationFamily(type: CatalogRelation['type']) {
+    if (parentChildRelationTypes.includes(type)) return 'parent-child';
+    if (siblingRelationTypes.includes(type)) return 'sibling';
+    return type;
+}
 
 export function relationTypesFor(
     source: ContactKind,

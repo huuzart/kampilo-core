@@ -4198,7 +4198,10 @@
                             "father",
                             "mother",
                             "son",
-                            "daughter"
+                            "daughter",
+                            "brother",
+                            "sister",
+                            "sibling"
                         ]
                     },
                     "label": {
@@ -5429,7 +5432,10 @@
                                     "father",
                                     "mother",
                                     "son",
-                                    "daughter"
+                                    "daughter",
+                                    "brother",
+                                    "sister",
+                                    "sibling"
                                 ]
                             },
                             "function": {
@@ -5520,7 +5526,10 @@
                                     "father",
                                     "mother",
                                     "son",
-                                    "daughter"
+                                    "daughter",
+                                    "brother",
+                                    "sister",
+                                    "sibling"
                                 ]
                             },
                             "function": {
@@ -5610,7 +5619,10 @@
                                     "father",
                                     "mother",
                                     "son",
-                                    "daughter"
+                                    "daughter",
+                                    "brother",
+                                    "sister",
+                                    "sibling"
                                 ]
                             },
                             "function": {
@@ -5780,7 +5792,10 @@
                             "father",
                             "mother",
                             "son",
-                            "daughter"
+                            "daughter",
+                            "brother",
+                            "sister",
+                            "sibling"
                         ]
                     },
                     "function": {

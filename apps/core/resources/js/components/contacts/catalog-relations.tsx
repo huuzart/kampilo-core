@@ -17,6 +17,7 @@ import {
     kindLabels,
     personalRelationTypes,
     relationDetailLabel,
+    relationFamily,
     relationLabels,
 } from './catalog-types';
 import type {
@@ -149,6 +150,11 @@ function LinkRelation({
                             </option>
                         ))}
                     </select>
+                    {relationFamily(form.data.type) === 'sibling' && form.data.type !== 'sibling' && (
+                        <p className="text-sm text-muted-foreground">
+                            Op de andere fiche staat ‘Broer of zus’.
+                        </p>
+                    )}
                 </div>
                 <CatalogField
                     label={relationDetailLabel(form.data.type)}
@@ -173,19 +179,7 @@ function LinkRelation({
                     .filter(
                         (relation) =>
                             relation.isCurrent &&
-                            (relation.type === form.data.type ||
-                                ([
-                                    'father',
-                                    'mother',
-                                    'son',
-                                    'daughter',
-                                ].includes(relation.type) &&
-                                    [
-                                        'father',
-                                        'mother',
-                                        'son',
-                                        'daughter',
-                                    ].includes(form.data.type))),
+                            relationFamily(relation.type) === relationFamily(form.data.type),
                     )
                     .map((relation) => relation.otherContact.id)}
                 onSelect={(value) => {

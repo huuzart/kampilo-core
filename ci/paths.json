@@ -427,6 +427,7 @@
   "apps/core/routes/project-role-definitions.php",
   "apps/core/routes/settings.php",
   "apps/core/routes/web.php",
+  "apps/core/tests/Feature/CatalogRelationsTest.php",
   "apps/core/tests/Feature/ContactsSchemaTest.php",
   "apps/core/tests/Feature/ControlLicenseImportTest.php",
   "apps/core/tests/Feature/ControlOnboardingTest.php",
