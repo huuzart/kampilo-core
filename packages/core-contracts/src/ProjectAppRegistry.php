@@ -36,6 +36,10 @@ final class ProjectAppRegistry
                 throw new InvalidArgumentException('INVALID_PROJECT_APP_DESTINATION');
             }
         }
+        if ($app->crew !== null && (array_diff(['read', 'add', 'participation'], array_keys($app->crew)) !== []
+            || array_diff(array_values($app->crew), array_keys($app->rolePermissions())) !== [])) {
+            throw new InvalidArgumentException('INVALID_PROJECT_APP_CREW');
+        }
         foreach ($app->settings as $setting) {
             if (isset($setting['group']) && ! array_key_exists($setting['group'], $app->menuGroups)) {
                 throw new InvalidArgumentException('INVALID_PROJECT_APP_SETTING_GROUP');
