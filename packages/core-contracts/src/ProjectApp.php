@@ -11,6 +11,7 @@ final readonly class ProjectApp
      * @param  array<string,array{label:string,action:string,group?:string}>  $settings  Keyed by named organisation web route.
      * @param  array<string,string>  $menuGroups  Ordered labels keyed by destination group.
      * @param  array{read:string,add:string,participation:string}|null  $crew
+     * @param  array<string,array{label:string,action:string}>  $referenceData  Keyed by named organisation web route.
      */
     public function __construct(
         public string $id,
@@ -26,6 +27,7 @@ final readonly class ProjectApp
         public array $settings = [],
         public array $menuGroups = [],
         public ?array $crew = null,
+        public array $referenceData = [],
     ) {}
 
     /** @return array<string,string> */

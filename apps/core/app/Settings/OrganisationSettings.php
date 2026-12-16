@@ -5,10 +5,15 @@ namespace App\Settings;
 use App\Apps\OrganisationProjectAppAccess;
 use Kampilo\Contracts\Authorization;
 use Kampilo\Contracts\ExecutionContext;
+use Kampilo\Contracts\ProjectAppRegistry;
 
 final class OrganisationSettings
 {
-    public function __construct(private Authorization $authorization) {}
+    public function __construct(
+        private Authorization $authorization,
+        private ProjectAppRegistry $apps,
+        private OrganisationProjectAppAccess $appAccess,
+    ) {}
 
     /** @return list<array{id:string,title:string,href:string,icon:string}> */
     public function navigation(ExecutionContext $context): array
@@ -24,11 +29,15 @@ final class OrganisationSettings
         if ($this->allows($context, 'core.groups.view')) {
             $sections[] = $this->destination('groups', 'Groepen', $base.'/groups', 'groups');
         }
-        if ($this->allows($context, 'core.permissions.manage') && app(OrganisationProjectAppAccess::class)->hasManagedApps()) {
+        if ($this->allows($context, 'core.permissions.manage') && $this->appAccess->hasManagedApps()) {
             $sections[] = $this->destination('app-access', 'App-toegang', $base.'/settings/app-access', 'rights');
         }
         if ($this->allows($context, 'core.permissions.view')) {
             $sections[] = $this->destination('rights', 'Rechtencatalogus', $base.'/permissions', 'rights');
+        }
+
+        foreach ($this->referenceData($context) as $action) {
+            $sections[] = $this->destination($action['href'], $action['label'], $action['href'], 'settings');
         }
 
         return $sections;
@@ -42,19 +51,20 @@ final class OrganisationSettings
     {
         $base = '/organisations/'.$context->organisationId;
         $actions = fn (array $items): array => array_values(array_filter($items));
+        $referenceData = $this->referenceData($context);
 
         return [
             'organisation' => ['id' => $context->organisationId, 'name' => (string) $organisation['name']],
             'cards' => [
                 $this->card('organisation', 'Organisatie & uitstraling', 'Naam, adressen, contactgegevens, logo en documenten.', 'organisation', 'open', ['organisatie', 'adres', 'logo', 'uitstraling'], []),
-                $this->card('reference-data', 'Basislijsten', 'Landen, valuta, contacttypes en gedeelde registers.', 'reference-data', 'open', ['basislijsten', 'landen', 'valuta', 'contacttypes', 'rekeningen'], []),
+                $this->card('reference-data', 'Basislijsten', 'Gedeelde registers voor de organisatie.', 'reference-data', $referenceData === [] ? 'open' : 'available', ['basislijsten', ...array_column($referenceData, 'label')], $referenceData),
                 $this->card('apps', 'Apps & onderdelen', 'Activering, toegang en instellingen per toepassing.', 'apps', $this->allows($context, 'core.apps.read') ? 'available' : 'open', ['apps', 'toepassingen', 'activering'], $actions([
                     $this->action($context, 'core.apps.read', 'Apps beheren', $base.'/apps'),
                 ])),
-                $this->card('access', ! app(OrganisationProjectAppAccess::class)->hasManagedApps() ? 'Gebruikers & toegang' : 'Gebruikers & groepen', 'Gebruikers, groepen, rechten en tenantbeheerders.', 'access', $this->allowsAny($context, ['core.groups.view', 'core.permissions.view', 'core.permissions.manage']) ? 'available' : 'open', ['gebruikers', 'groepen', 'rechten', 'superadmins'], $actions([
+                $this->card('access', ! $this->appAccess->hasManagedApps() ? 'Gebruikers & toegang' : 'Gebruikers & groepen', 'Gebruikers, groepen, rechten en tenantbeheerders.', 'access', $this->allowsAny($context, ['core.groups.view', 'core.permissions.view', 'core.permissions.manage']) ? 'available' : 'open', ['gebruikers', 'groepen', 'rechten', 'superadmins'], $actions([
                     $this->action($context, 'core.groups.view', 'Groepen beheren', $base.'/groups'),
                     $this->action($context, 'core.permissions.view', 'Rechten bekijken', $base.'/permissions'),
-                    ! app(OrganisationProjectAppAccess::class)->hasManagedApps() ? null : $this->action($context, 'core.permissions.manage', 'App-toegang', $base.'/settings/app-access'),
+                    ! $this->appAccess->hasManagedApps() ? null : $this->action($context, 'core.permissions.manage', 'App-toegang', $base.'/settings/app-access'),
                 ])),
                 $this->card('communication', 'Communicatie', 'Meldingen, e-mailsjablonen en documentweergave.', 'communication', 'open', ['communicatie', 'meldingen', 'e-mail', 'documenten'], []),
                 $this->card('domains', 'Domeinen & koppelingen', 'Webadressen en gecontroleerde verbindingen.', 'domains', $this->allows($context, 'core.domains.manage') ? 'available' : 'open', ['domeinen', 'webadres', 'koppelingen'], $actions([
@@ -68,6 +78,24 @@ final class OrganisationSettings
     public function canView(ExecutionContext $context): bool
     {
         return $this->navigation($context) !== [];
+    }
+
+    /** @return list<array{label:string,href:string}> */
+    private function referenceData(ExecutionContext $context): array
+    {
+        $actions = [];
+        foreach ($this->apps->all() as $app) {
+            if ($app->referenceData === [] || ! $this->appAccess->allowsOpen($context, $app)) {
+                continue;
+            }
+            foreach ($app->referenceData as $route => $definition) {
+                if ($this->authorization->allows($context, $app->id, $definition['action'])) {
+                    $actions[] = ['label' => $definition['label'], 'href' => route($route, ['organisation' => $context->organisationId], false)];
+                }
+            }
+        }
+
+        return $actions;
     }
 
     /**
