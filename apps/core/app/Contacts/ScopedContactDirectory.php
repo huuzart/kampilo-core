@@ -33,7 +33,14 @@ final class ScopedContactDirectory implements ContactDirectory
             $query->where('c.public_id', '>', $cursor);
         }
         if ($search !== '') {
-            $query->where(fn ($q) => $q->where('c.first_name', 'like', '%'.addcslashes($search, '%_\\').'%')->orWhere('c.last_name', 'like', '%'.addcslashes($search, '%_\\').'%')->orWhere('profile.name', 'like', '%'.addcslashes($search, '%_\\').'%'));
+            $value = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
+            $fullName = DB::connection()->getDriverName() === 'sqlite'
+                ? "TRIM(COALESCE(c.first_name, '') || ' ' || COALESCE(c.last_name, ''))"
+                : "TRIM(CONCAT(COALESCE(c.first_name, ''), ' ', COALESCE(c.last_name, '')))";
+            $query->where(fn (Builder $names) => $names->whereRaw("c.first_name LIKE ? ESCAPE '!'", [$value])
+                ->orWhereRaw("c.last_name LIKE ? ESCAPE '!'", [$value])
+                ->orWhereRaw("profile.name LIKE ? ESCAPE '!'", [$value])
+                ->orWhereRaw($fullName." LIKE ? ESCAPE '!'", [$value]));
         }
         $rows = $query->limit(26)->get();
 
