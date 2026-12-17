@@ -5065,12 +5065,12 @@
                                 "maxLength": 100
                             },
                             "email": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 254,
                                 "format": "email"
                             },
                             "phone": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40,
                                 "pattern": "^\\+?[0-9][0-9 ()\\-.]{5,39}$"
                             },
@@ -5078,39 +5078,33 @@
                                 "enum": ["nl", "fr", "en"]
                             },
                             "addressStreet": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 255
                             },
                             "addressNumber": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40
                             },
                             "addressPostalCode": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 32
                             },
                             "addressCity": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             },
                             "addressCountry": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             }
                         },
+                        "description": "E-mail, telefoon en hoofdadres zijn optioneel. Vul een begonnen hoofdadres volledig in.",
                         "required": [
                             "idempotencyKey",
                             "kind",
                             "firstName",
                             "lastName",
-                            "email",
-                            "phone",
-                            "locale",
-                            "addressStreet",
-                            "addressNumber",
-                            "addressPostalCode",
-                            "addressCity",
-                            "addressCountry"
+                            "locale"
                         ]
                     },
                     {
@@ -5129,12 +5123,12 @@
                                 "maxLength": 255
                             },
                             "email": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 254,
                                 "format": "email"
                             },
                             "phone": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40,
                                 "pattern": "^\\+?[0-9][0-9 ()\\-.]{5,39}$"
                             },
@@ -5142,38 +5136,32 @@
                                 "enum": ["nl", "fr", "en"]
                             },
                             "addressStreet": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 255
                             },
                             "addressNumber": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40
                             },
                             "addressPostalCode": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 32
                             },
                             "addressCity": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             },
                             "addressCountry": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             }
                         },
+                        "description": "E-mail, telefoon en hoofdadres zijn optioneel. Vul een begonnen hoofdadres volledig in.",
                         "required": [
                             "idempotencyKey",
                             "kind",
                             "name",
-                            "email",
-                            "phone",
-                            "locale",
-                            "addressStreet",
-                            "addressNumber",
-                            "addressPostalCode",
-                            "addressCity",
-                            "addressCountry"
+                            "locale"
                         ]
                     },
                     {
@@ -5192,12 +5180,12 @@
                                 "maxLength": 255
                             },
                             "email": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 254,
                                 "format": "email"
                             },
                             "phone": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40,
                                 "pattern": "^\\+?[0-9][0-9 ()\\-.]{5,39}$"
                             },
@@ -5205,23 +5193,23 @@
                                 "enum": ["nl", "fr", "en"]
                             },
                             "addressStreet": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 255
                             },
                             "addressNumber": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40
                             },
                             "addressPostalCode": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 32
                             },
                             "addressCity": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             },
                             "addressCountry": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             },
                             "parentContactId": {
@@ -5229,18 +5217,12 @@
                                 "format": "uuid"
                             }
                         },
+                        "description": "E-mail, telefoon en hoofdadres zijn optioneel. Vul een begonnen hoofdadres volledig in.",
                         "required": [
                             "idempotencyKey",
                             "kind",
                             "name",
-                            "email",
-                            "phone",
                             "locale",
-                            "addressStreet",
-                            "addressNumber",
-                            "addressPostalCode",
-                            "addressCity",
-                            "addressCountry",
                             "parentContactId"
                         ]
                     }
@@ -5269,12 +5251,12 @@
                                 "maxLength": 100
                             },
                             "email": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 254,
                                 "format": "email"
                             },
                             "phone": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40,
                                 "pattern": "^\\+?[0-9][0-9 ()\\-.]{5,39}$"
                             },
@@ -5282,39 +5264,33 @@
                                 "enum": ["nl", "fr", "en"]
                             },
                             "addressStreet": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 255
                             },
                             "addressNumber": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40
                             },
                             "addressPostalCode": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 32
                             },
                             "addressCity": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             },
                             "addressCountry": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             }
                         },
+                        "description": "E-mail, telefoon en hoofdadres zijn optioneel. Vul een begonnen hoofdadres volledig in. Weggelaten velden blijven behouden. Behoud het bestaande hoofdadres en de contactgegevens van gekoppelde accounts.",
                         "required": [
                             "idempotencyKey",
                             "version",
                             "firstName",
                             "lastName",
-                            "email",
-                            "phone",
-                            "locale",
-                            "addressStreet",
-                            "addressNumber",
-                            "addressPostalCode",
-                            "addressCity",
-                            "addressCountry"
+                            "locale"
                         ]
                     },
                     {
@@ -5334,12 +5310,12 @@
                                 "maxLength": 255
                             },
                             "email": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 254,
                                 "format": "email"
                             },
                             "phone": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40,
                                 "pattern": "^\\+?[0-9][0-9 ()\\-.]{5,39}$"
                             },
@@ -5347,38 +5323,32 @@
                                 "enum": ["nl", "fr", "en"]
                             },
                             "addressStreet": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 255
                             },
                             "addressNumber": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40
                             },
                             "addressPostalCode": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 32
                             },
                             "addressCity": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             },
                             "addressCountry": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             }
                         },
+                        "description": "E-mail, telefoon en hoofdadres zijn optioneel. Vul een begonnen hoofdadres volledig in. Weggelaten velden blijven behouden. Behoud het bestaande hoofdadres en de contactgegevens van gekoppelde accounts.",
                         "required": [
                             "idempotencyKey",
                             "version",
                             "name",
-                            "email",
-                            "phone",
-                            "locale",
-                            "addressStreet",
-                            "addressNumber",
-                            "addressPostalCode",
-                            "addressCity",
-                            "addressCountry"
+                            "locale"
                         ]
                     }
                 ]
@@ -5405,12 +5375,12 @@
                                 "maxLength": 100
                             },
                             "email": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 254,
                                 "format": "email"
                             },
                             "phone": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40,
                                 "pattern": "^\\+?[0-9][0-9 ()\\-.]{5,39}$"
                             },
@@ -5418,23 +5388,23 @@
                                 "enum": ["nl", "fr", "en"]
                             },
                             "addressStreet": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 255
                             },
                             "addressNumber": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40
                             },
                             "addressPostalCode": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 32
                             },
                             "addressCity": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             },
                             "addressCountry": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             },
                             "relationType": {
@@ -5467,19 +5437,13 @@
                                 ]
                             }
                         },
+                        "description": "E-mail, telefoon en hoofdadres zijn optioneel. Vul een begonnen hoofdadres volledig in.",
                         "required": [
                             "idempotencyKey",
                             "kind",
                             "firstName",
                             "lastName",
-                            "email",
-                            "phone",
                             "locale",
-                            "addressStreet",
-                            "addressNumber",
-                            "addressPostalCode",
-                            "addressCity",
-                            "addressCountry",
                             "relationType"
                         ]
                     },
@@ -5499,12 +5463,12 @@
                                 "maxLength": 255
                             },
                             "email": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 254,
                                 "format": "email"
                             },
                             "phone": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40,
                                 "pattern": "^\\+?[0-9][0-9 ()\\-.]{5,39}$"
                             },
@@ -5512,23 +5476,23 @@
                                 "enum": ["nl", "fr", "en"]
                             },
                             "addressStreet": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 255
                             },
                             "addressNumber": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40
                             },
                             "addressPostalCode": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 32
                             },
                             "addressCity": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             },
                             "addressCountry": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             },
                             "relationType": {
@@ -5561,18 +5525,12 @@
                                 ]
                             }
                         },
+                        "description": "E-mail, telefoon en hoofdadres zijn optioneel. Vul een begonnen hoofdadres volledig in.",
                         "required": [
                             "idempotencyKey",
                             "kind",
                             "name",
-                            "email",
-                            "phone",
                             "locale",
-                            "addressStreet",
-                            "addressNumber",
-                            "addressPostalCode",
-                            "addressCity",
-                            "addressCountry",
                             "relationType"
                         ]
                     },
@@ -5592,12 +5550,12 @@
                                 "maxLength": 255
                             },
                             "email": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 254,
                                 "format": "email"
                             },
                             "phone": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40,
                                 "pattern": "^\\+?[0-9][0-9 ()\\-.]{5,39}$"
                             },
@@ -5605,23 +5563,23 @@
                                 "enum": ["nl", "fr", "en"]
                             },
                             "addressStreet": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 255
                             },
                             "addressNumber": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 40
                             },
                             "addressPostalCode": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 32
                             },
                             "addressCity": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             },
                             "addressCountry": {
-                                "type": "string",
+                                "type": ["string", "null"],
                                 "maxLength": 100
                             },
                             "relationType": {
@@ -5654,18 +5612,12 @@
                                 ]
                             }
                         },
+                        "description": "E-mail, telefoon en hoofdadres zijn optioneel. Vul een begonnen hoofdadres volledig in.",
                         "required": [
                             "idempotencyKey",
                             "kind",
                             "name",
-                            "email",
-                            "phone",
                             "locale",
-                            "addressStreet",
-                            "addressNumber",
-                            "addressPostalCode",
-                            "addressCity",
-                            "addressCountry",
                             "relationType"
                         ]
                     },
@@ -5724,6 +5676,7 @@
                                 "const": true
                             }
                         },
+                        "description": "E-mail, telefoon en hoofdadres zijn optioneel. Vul een begonnen hoofdadres volledig in.",
                         "required": [
                             "idempotencyKey",
                             "kind",

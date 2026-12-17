@@ -1,3 +1,4 @@
+import { profileRequirements } from '@/lib/contact-requirements';
 import { useForm } from '@inertiajs/react';
 import { Button } from '@kampilo/ui/components/button';
 import { useId, useState } from 'react';
@@ -120,16 +121,13 @@ export function CatalogForm({
         ...(contact ? { version: contact.version } : {}),
     });
     const person = form.data.kind === 'person';
-    const nameOnlyAvailable =
-        person &&
-        (!related || sourceContact?.kind === 'person') &&
-        (!contact ||
-            (!contact.email && !contact.phone && !contact.primaryAddressId));
-    const [nameOnly, setNameOnly] = useState(
-        Boolean(contact && nameOnlyAvailable),
+    const requirements = profileRequirements(
+        form.data,
+        Boolean(contact),
+        Boolean(contact?.primaryAddressId),
+        related,
     );
-    const nameOnlyMode = nameOnlyAvailable && nameOnly;
-    const allFields = [
+    const fields = [
         ...(person
             ? ([
                   ['firstName', 'Voornaam', 100, 'text'],
@@ -153,41 +151,17 @@ export function CatalogForm({
         ['addressCity', 'Plaats', 100, 'text'],
         ['addressCountry', 'Land', 100, 'text'],
     ] as const;
-    const fields = nameOnlyMode
-        ? allFields.filter(([key]) => key === 'firstName' || key === 'lastName')
-        : allFields;
     return (
         <form
             className="space-y-5"
             onSubmit={(event) => {
                 event.preventDefault();
                 form.transform((data) =>
-                    nameOnlyMode
-                        ? {
-                              firstName: data.firstName,
-                              lastName: data.lastName,
-                              locale: data.locale,
-                              idempotencyKey: data.idempotencyKey,
-                              ...(related
-                                  ? {
-                                        nameOnly: true,
-                                        relationType: data.relationType,
-                                        function: data.function,
-                                    }
-                                  : {}),
-                              ...(contact
-                                  ? { version: contact.version }
-                                  : { kind: 'person' }),
-                          }
-                        : catalogProfilePayload(
-                              data,
-                              Boolean(contact),
-                              related,
-                          ),
+                    catalogProfilePayload(data, Boolean(contact), related),
                 );
                 form.submit(
                     contact ? 'patch' : 'post',
-                    nameOnlyMode && !related ? url + '/name-only' : url,
+                    url,
                     {
                         headers: catalogLocationHeaders(),
                         preserveScroll: true,
@@ -246,16 +220,10 @@ export function CatalogForm({
                     </select>
                 </div>
             )}
-            {nameOnlyAvailable && (
-                <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
-                    <input
-                        type="checkbox"
-                        checked={nameOnlyMode}
-                        onChange={(event) => setNameOnly(event.target.checked)}
-                    />
-                    Alleen naam vastleggen
-                </label>
-            )}
+            <p className="text-sm text-muted-foreground">
+                E-mail, telefoon en adres zijn optioneel. Vul een adres volledig
+                in als je het opgeeft.
+            </p>
             {form.data.kind === 'branch' && !contact && !related && (
                 <CatalogPicker
                     base={lookupBase}
@@ -283,7 +251,7 @@ export function CatalogForm({
                         label={label}
                         maxLength={maxLength}
                         type={type}
-                        required
+                        required={requirements.required(key)}
                         value={form.data[key]}
                         error={form.errors[key]}
                         onChange={(event) =>
@@ -370,7 +338,10 @@ export function CatalogForm({
                     />
                 </fieldset>
             )}
-            <CatalogFeedback errors={form.errors} />
+            <CatalogFeedback
+                errors={form.errors}
+                requireMfa={requirements.requireMfa}
+            />
             {contact && (
                 <CatalogVersion
                     expected={form.data.version}

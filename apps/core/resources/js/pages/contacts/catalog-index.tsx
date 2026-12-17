@@ -1,4 +1,3 @@
-import { contactReturn, sendCreatedPerson } from '@/lib/contact-return';
 import { Head, Link, router, useRemember } from '@inertiajs/react';
 import { EmptyState, SectionHeading, StatusPill } from '@kampilo/ui';
 import { Button } from '@kampilo/ui/components/button';
@@ -68,16 +67,7 @@ export default function CatalogIndex({
         },
         `contact-catalog-search:${organisation.id}`,
     );
-    const [destination, setDestination] = useState(() =>
-        can.create && typeof window !== 'undefined' ? contactReturn(window.location.hash) : undefined,
-    );
-    const [creating, setCreating] = useState(Boolean(destination));
-    const [returnAfterSave, setReturnAfterSave] = useState(true);
-    function closeCreation() {
-        setCreating(false);
-        setDestination(undefined);
-        if (destination) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
-    }
+    const [creating, setCreating] = useState(false);
     const returnQuery = catalogQuery(filters);
     const currentCursor =
         typeof window === 'undefined'
@@ -104,7 +94,7 @@ export default function CatalogIndex({
                         <Button
                             type="button"
                             className="min-h-11"
-                            onClick={() => creating ? closeCreation() : setCreating(true)}
+                            onClick={() => setCreating(!creating)}
                         >
                             <Plus className="size-4" aria-hidden="true" />
                             {creating
@@ -115,29 +105,16 @@ export default function CatalogIndex({
                 </div>
                 {creating && can.create && (
                     <div className={catalogPanel}>
-                        {destination && (
-                            <label className="mb-4 flex items-start gap-2 text-sm">
-                                <input type="checkbox" className="mt-1" checked={returnAfterSave}
-                                    onChange={(event) => setReturnAfterSave(event.target.checked)} />
-                                Na opslaan terug naar de open selectie met deze persoon. Bevestig de deelname daar apart.
-                            </label>
-                        )}
                         <CatalogForm
                             url={mutations}
                             lookupBase={mutations}
                             allowedKinds={
-                                destination ? ['person'] : can.lookup && can.manageRelations
+                                can.lookup && can.manageRelations
                                     ? ['person', 'company', 'branch']
                                     : ['person', 'company']
                             }
-                            onCancel={closeCreation}
-                            onSaved={(person) => {
-                                if (destination && returnAfterSave && person) {
-                                    sendCreatedPerson(destination, organisation.id, person);
-                                }
-                                setCreating(false);
-                                setDestination(undefined);
-                            }}
+                            onCancel={() => setCreating(false)}
+                            onSaved={() => setCreating(false)}
                         />
                     </div>
                 )}

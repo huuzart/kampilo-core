@@ -2,9 +2,12 @@
 
 namespace App\Contacts;
 
+use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Kampilo\Contracts\ExecutionContext;
 
 final class CatalogInput
 {
@@ -15,6 +18,19 @@ final class CatalogInput
     public const PERSONAL_RELATIONS = ['personal', 'spouse', ...self::PARENT_CHILD_RELATIONS, ...self::SIBLING_RELATIONS];
 
     private const RELATIONS = ['employee', 'contact', 'billing', 'branch', 'partner', ...self::PERSONAL_RELATIONS];
+
+    public static function ordinaryCreation(ExecutionContext $context, ?Request $request, mixed $kind): bool
+    {
+        if ($request === null || $context->credentialId !== null || ! $request->routeIs('catalog.web.create', 'catalog.web.create-name-only')) {
+            return false;
+        }
+        $actor = $request->user();
+
+        return $request->hasSession() && $actor instanceof User && $actor->id === $context->actorId && $actor->hasConfirmedIdentity()
+            && $context->organisationId === $request->route('organisation')
+            && in_array($kind, ['person', 'company'], true);
+    }
+
     /**
      * @param  array<string,mixed>  $input
      * @return array<string,mixed>
@@ -35,9 +51,11 @@ final class CatalogInput
             } else {
                 $rules['name'] = ['required', 'string', 'max:255'];
             }
-            $rules += ['email' => ['required', 'email:rfc', 'max:254'], 'phone' => ['required', 'string', 'max:40', 'regex:/^\+?[0-9][0-9 ()\-.]{5,39}$/'], 'locale' => ['required', 'in:nl,fr,en']];
-            foreach (['addressStreet' => 255, 'addressNumber' => 40, 'addressPostalCode' => 32, 'addressCity' => 100, 'addressCountry' => 100] as $field => $length) {
-                $rules[$field] = ['required', 'string', 'max:'.$length];
+            $rules += ['email' => ['nullable', 'email:rfc', 'max:254'], 'phone' => ['nullable', 'string', 'max:40', 'regex:/^\+?[0-9][0-9 ()\-.]{5,39}$/'], 'locale' => ['required', 'in:nl,fr,en']];
+            $address = ['addressStreet' => 255, 'addressNumber' => 40, 'addressPostalCode' => 32, 'addressCity' => 100, 'addressCountry' => 100];
+            $started = array_filter(array_intersect_key($input, $address), static fn ($value) => filled($value)) !== [];
+            foreach ($address as $field => $length) {
+                $rules[$field] = [$started ? 'required' : 'nullable', 'string', 'max:'.$length];
             }
             if ($operation === 'create' && $kind === 'branch') {
                 $rules['parentContactId'] = ['required', 'uuid'];

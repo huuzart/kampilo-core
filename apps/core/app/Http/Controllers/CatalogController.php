@@ -94,6 +94,10 @@ final class CatalogController extends Controller
             return response()->json(['data' => $result], in_array($operation, ['create', 'related-create', 'address-create', 'relation-create'], true) ? 201 : 200);
         }
 
+        if ($request->routeIs('catalog.web.create', 'catalog.web.create-name-only') && $request->expectsJson() && ! $request->hasHeader('X-Inertia')) {
+            return response()->json(['id' => $result['id']], 201, ['Cache-Control' => 'private, no-store']);
+        }
+
         return redirect(app(CatalogFormLocation::class)->saved($request, $organisation, $result['contactId'], $operation));
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Contacts\CatalogInput;
 use App\Http\AppAccessLocation;
 use App\Http\CatalogFormLocation;
 use App\Http\ProjectRoleConfirmation;
@@ -23,6 +24,9 @@ class RequirePrivilegedMfa
         $actor = $request->user();
         $context = $request->attributes->get('kampilo.context');
         abort_unless($actor instanceof User && $context instanceof ExecutionContext, 403);
+        if (CatalogInput::ordinaryCreation($context, $request, $request->input('kind'))) {
+            return $next($request);
+        }
         if ($context->credentialId !== null) {
             $token = CoreAccessToken::query()->find($context->credentialId);
             $proof = $token === null ? null : DB::table('api_clients')->where('id', $token->api_client_id)->first();

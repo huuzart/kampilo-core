@@ -93,34 +93,25 @@ test('workspace paths use supplied destinations and never cross accounts or orga
     assert.equal(trail.visit({ ...scope, organisation: 'south' }, contacts).length, 0);
 });
 
-test('contact creation only hands off an explicit person and waits for the matching list', () => {
-    const source = readFileSync(new URL('../../apps/core/resources/js/lib/contact-return.ts', import.meta.url), 'utf8');
+test('ordinary contact creation needs a name, with optional contact details and no step-up', () => {
+    const source = readFileSync(new URL('../../apps/core/resources/js/lib/contact-requirements.ts', import.meta.url), 'utf8');
     const { outputText } = ts.transpileModule(source, {
         compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     });
-    let channel, closed = false;
-    const sent = [];
-    class FakeChannel {
-        constructor(name) { channel = this; this.name = name; }
-        postMessage(message) { sent.push(message); }
-        close() {}
-    }
     const api = {};
-    new Function('exports', 'BroadcastChannel', 'window', outputText)(api, FakeChannel, {
-        setTimeout() {}, clearTimeout() {}, close() { closed = true; },
-    });
-    const id = '2308bd13-9046-4b9b-8c68-4f4ff4dc1bc1';
-    assert.equal(api.contactReturn('#new-person=' + id), id);
-    assert.equal(api.contactReturn('#new-person=invalid'), undefined);
-    api.sendCreatedPerson(id, 'north', { kind: 'company', id: 'B' });
-    assert.equal(sent.length, 0);
-    api.sendCreatedPerson(id, 'north', { kind: 'person', id: 'P', email: 'private@example.test' });
-    assert.deepEqual(sent, [{ organisation: 'north', id: 'P' }]);
-    assert.equal(channel.name, 'kampilo.contact.' + id);
-    channel.onmessage({ data: { accepted: 'P', organisation: 'south' } });
-    assert.equal(closed, false);
-    channel.onmessage({ data: { accepted: 'P', organisation: 'north' } });
-    assert.equal(closed, true);
+    new Function('exports', outputText)(api);
+    const profile = (kind = 'person', fields = {}, edit = false, address = false, related = false) =>
+        api.profileRequirements({ kind, ...fields }, edit, address, related);
+    for (const kind of ['person', 'company']) {
+        assert.equal(profile(kind).requireMfa, false);
+        assert.equal(profile(kind).required(kind === 'person' ? 'firstName' : 'name'), true);
+        for (const key of ['email', 'phone', 'addressStreet']) assert.equal(profile(kind).required(key), false);
+    }
+    assert.equal(profile('person', { addressCity: 'Test' }).required('addressStreet'), true);
+    assert.equal(profile('person', {}, true, true).required('addressCity'), true);
+    assert.equal(profile('branch').requireMfa, true);
+    assert.equal(profile('person', {}, true).requireMfa, true);
+    assert.equal(profile('person', {}, false, false, true).requireMfa, true);
 });
 
 test('project context precedes one app menu and destinations occur once', () => {

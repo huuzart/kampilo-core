@@ -35,7 +35,7 @@ final class CatalogRelationsTest extends TestCase
             'organisation_id' => $organisation->id, 'membership_id' => $membership, 'role_id' => $role,
         ]);
         app(CentralPermissionRegistry::class)->synchronize();
-        foreach (['view', 'create', 'relations.manage', 'lookup'] as $permission) {
+        foreach (['view', 'create', 'edit', 'relations.manage', 'lookup'] as $permission) {
             DB::table('role_permissions')->insert([
                 'organisation_id' => $organisation->id, 'role_id' => $role, 'permission' => 'core.contacts.'.$permission, 'effect' => 'ALLOW',
             ]);
@@ -48,6 +48,44 @@ final class CatalogRelationsTest extends TestCase
         $catalog = $base.'/contact-catalog';
 
         return [$base, $catalog, $organisation];
+    }
+
+    public function test_ordinary_browser_creation_without_recent_proof_stays_scoped_and_never_grants_access(): void
+    {
+        [, $catalog, $organisation] = $this->familyCatalog();
+        $this->withSession([PrivilegedMfa::SESSION_KEY => null]);
+        $person = ['kind' => 'person', 'firstName' => 'Vera', 'lastName' => 'Voorbeeld', 'locale' => 'nl'];
+        $key = ['idempotencyKey' => (string) Str::uuid()];
+        $id = $this->postJson($catalog, $person + $key)->assertCreated()->json('id');
+        $this->postJson($catalog, $person + $key)->assertCreated()->assertExactJson(['id' => $id]);
+        $this->assertDatabaseHas('contacts', ['organisation_id' => $organisation->id, 'public_id' => $id, 'email' => null, 'phone' => null]);
+        $this->assertDatabaseCount('contact_addresses', 0);
+        $this->assertDatabaseCount('contact_account_links', 0);
+        $this->assertDatabaseCount('memberships', 1);
+        $this->post($catalog.'/name-only', ['idempotencyKey' => (string) Str::uuid(), 'firstName' => 'Bo'] + $person)->assertRedirect()->assertSessionHasNoErrors();
+        $this->postJson($catalog, ['kind' => 'company', 'name' => 'Testgroep', 'locale' => 'nl', 'idempotencyKey' => (string) Str::uuid()])->assertCreated();
+        $this->postJson($catalog, ['kind' => 'branch'] + $key)->assertForbidden();
+        $this->patchJson($catalog.'/'.$id, ['firstName' => 'Anders'] + $key)->assertForbidden();
+        $this->postJson($catalog.'/'.$id.'/related-contacts', $person + $key)->assertForbidden();
+        $this->postJson($catalog.'/'.$id.'/archive', $key)->assertForbidden();
+        $this->postJson($catalog, ['role' => 'owner'] + $person + $key)->assertUnprocessable();
+        $this->assertDatabaseCount('contacts', 3);
+    }
+
+    public function test_contact_details_are_independent_and_supplied_values_are_validated(): void
+    {
+        [, $catalog] = $this->familyCatalog();
+        $person = ['kind' => 'person', 'firstName' => 'Kit', 'lastName' => 'Voorbeeld', 'locale' => 'nl', 'idempotencyKey' => (string) Str::uuid()];
+        $this->postJson($catalog, $person + ['phone' => 'abc', 'email' => 'bad', 'addressCity' => 'Gent'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['phone', 'email', 'addressStreet', 'addressNumber', 'addressPostalCode', 'addressCountry']);
+        $id = $this->postJson($catalog, $person + ['email' => 'kit@example.test', 'phone' => null])->assertCreated()->json('id');
+        $this->patchJson($catalog.'/'.$id, ['firstName' => 'Kim', 'lastName' => 'Voorbeeld', 'locale' => 'nl', 'version' => 1,
+            'phone' => '0123456789', 'idempotencyKey' => (string) Str::uuid()])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('contacts', ['public_id' => $id, 'first_name' => 'Kim', 'email' => 'kit@example.test', 'phone' => '0123456789']);
+        $this->assertDatabaseCount('contact_addresses', 0);
+        $this->postJson($catalog.'/'.$id.'/related-contacts', ['relationType' => 'brother', 'firstName' => 'Pim', 'phone' => '0123456789'] + $person)
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('contact_relations', 1);
     }
 
     public function test_filtered_contact_navigation_survives_saves_within_the_same_organisation_only(): void

@@ -66,11 +66,12 @@ export function CatalogField({
     );
 }
 
-function useCatalogVerification() {
+function useCatalogVerification(enabled: boolean) {
     const { component, props } = usePage();
     const until = typeof props.catalogMfaUntil === 'number' ? props.catalogMfaUntil * 1000 : 0;
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
+        if (!enabled) return;
         const refresh = () => setNow(Date.now());
         refresh();
         const delay = until - Date.now();
@@ -87,21 +88,24 @@ function useCatalogVerification() {
             window.clearTimeout(timer);
             window.removeEventListener('focus', onFocus);
         };
-    }, [until, component]);
+    }, [until, component, enabled]);
     return { current: until > now, until };
 }
 
 export function CatalogFeedback({
+    requireMfa = true,
     errors,
     children,
 }: {
     errors: Record<string, string>;
     children?: ReactNode;
+    requireMfa?: boolean;
 }) {
-    const { current, until } = useCatalogVerification();
+    const { current, until } = useCatalogVerification(requireMfa);
     const messages = [...new Set(Object.entries(errors)
-        .filter(([key]) => key !== 'mfa' || !current)
+        .filter(([key]) => key !== 'mfa' || (requireMfa && !current))
         .map(([, message]) => message))];
+    if (!requireMfa && messages.length === 0 && !children) return null;
     if (messages.length === 0 && !children && current) {
         return (
             <p role="status" className="text-sm text-muted-foreground">
@@ -128,7 +132,7 @@ export function CatalogFeedback({
             {messages.map((message) => (
                 <p key={message}>{message}</p>
             ))}
-            {!current && (
+            {requireMfa && !current && (
                 <p>
                     {!errors.mfa && <span className="block">Bevestig je identiteit voor je opslaat. Je invoer blijft hier staan.</span>}
                     <a

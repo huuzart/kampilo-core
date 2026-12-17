@@ -10,6 +10,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Kampilo\Contracts\Authorization;
 use Kampilo\Contracts\ExecutionContext;
 use Kampilo\Contracts\MutationRecorder;
@@ -206,7 +207,9 @@ final class CatalogService
         return DB::transaction(function () use ($context, $operation, $contactId, $resourceId, $input, $request, $permission, $nameOnly): array {
             abort_unless(DB::table('organisations')->where('id', $context->organisationId)->where('status', 'active')->lockForUpdate()->first() !== null, 404);
             $this->authorization->require($context, 'core', $permission);
-            app(PrivilegedMfa::class)->requireCurrent($context, $request);
+            if ($operation !== 'create' || ! CatalogInput::ordinaryCreation($context, $request, $input['kind'] ?? null)) {
+                app(PrivilegedMfa::class)->requireCurrent($context, $request);
+            }
             if ($operation === 'related-create' || ($operation === 'create' && ($input['kind'] ?? null) === 'branch')) {
                 $this->authorization->require($context, 'core', 'core.contacts.relations.manage');
             }
@@ -242,6 +245,20 @@ final class CatalogService
             } elseif ($operation === 'update') {
                 $this->version($row, $input);
                 $values = $this->profileValues($input, $row->kind);
+                foreach (['email', 'phone', 'address_street', 'address_number', 'address_postal_code', 'address_city', 'address_country'] as $field) {
+                    if (! array_key_exists(Str::camel($field), $input)) {
+                        $values[$field] = $row->$field;
+                    }
+                }
+                if ($row->primary_address_id !== null && in_array(null, array_intersect_key($values, array_flip(['address_street', 'address_number', 'address_postal_code', 'address_city', 'address_country'])), true)) {
+                    throw ValidationException::withMessages(['addressStreet' => 'Vul het bestaande hoofdadres volledig in of kies eerst een ander hoofdadres.']);
+                }
+                if (($values['email'] === null && $row->email !== null) || ($values['phone'] === null && $row->phone !== null)) {
+                    if (DB::table('contact_account_links')->where('organisation_id', $context->organisationId)->where('contact_id', $row->id)->where('status', 'active')->exists()
+                        || DB::table('memberships')->where('organisation_id', $context->organisationId)->where('contact_id', $row->id)->exists()) {
+                        throw ValidationException::withMessages(['contact' => 'Behoud het e-mailadres en telefoonnummer van dit gekoppelde profiel.']);
+                    }
+                }
                 DB::table('contacts')->where('id', $row->id)->update([...$values, 'version' => (int) $row->version + 1, 'updated_at' => now()]);
                 DB::table('contact_profiles')->where('organisation_id', $context->organisationId)->where('contact_id', $row->id)->update(['name' => $row->kind === 'person' ? null : $input['name'], 'updated_at' => now()]);
                 $this->profiles->writePrimaryFromLegacy($context->organisationId, (int) $row->id);
