@@ -16,7 +16,7 @@ final class CatalogRelationsTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @return array{string,string} */
+    /** @return array{string,string,Organisation} */
     private function familyCatalog(): array
     {
         $this->withoutVite();
@@ -47,7 +47,7 @@ final class CatalogRelationsTest extends TestCase
         $base = '/organisations/'.$organisation->id;
         $catalog = $base.'/contact-catalog';
 
-        return [$base, $catalog];
+        return [$base, $catalog, $organisation];
     }
 
     public function test_name_only_relative_is_atomic_scoped_and_can_be_retried(): void
@@ -74,7 +74,7 @@ final class CatalogRelationsTest extends TestCase
 
     public function test_sibling_labels_are_directional_and_share_one_active_relationship(): void
     {
-        [$base, $catalog] = $this->familyCatalog();
+        [$base, $catalog, $organisation] = $this->familyCatalog();
         $ids = [];
         foreach (['Robin', 'Kim', 'Sam', 'Noa'] as $name) {
             $this->post($catalog.'/name-only', [
