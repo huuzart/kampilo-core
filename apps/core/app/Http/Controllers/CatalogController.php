@@ -92,7 +92,7 @@ final class CatalogController extends Controller
             return response()->json(['data' => $result], in_array($operation, ['create', 'related-create', 'address-create', 'relation-create'], true) ? 201 : 200);
         }
 
-        return redirect(app(CatalogFormLocation::class)->read($organisation, $result['contactId'], $operation));
+        return redirect(app(CatalogFormLocation::class)->saved($request, $organisation, $result['contactId'], $operation));
     }
 
     private function context(Request $request): ExecutionContext

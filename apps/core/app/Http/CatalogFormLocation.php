@@ -24,6 +24,30 @@ final class CatalogFormLocation
         return $base.'/'.$contact.($section === null ? '' : '?section='.$section);
     }
 
+    public function saved(Request $request, string $organisation, string $contact, string $operation): string
+    {
+        $target = $this->read($organisation, $contact, $operation);
+        $source = $this->validation($request);
+        if ($operation === 'create') {
+            return str_contains($source, '?') ? $target.'?returnTo='.rawurlencode($source) : $target;
+        }
+        if ($contact !== $request->route('resource')) {
+            return $target;
+        }
+
+        // A saved or removed address may no longer be present on the same detail page.
+        parse_str((string) parse_url($source, PHP_URL_QUERY), $context);
+        $keep = ['returnTo'];
+        if (str_ends_with($target, '?section=relations')) {
+            $keep[] = 'relationCursor';
+        } elseif (str_ends_with($target, '?section=addresses')) {
+            $keep[] = 'addressCursor';
+        }
+        $query = http_build_query(array_intersect_key($context, array_flip($keep)));
+
+        return $target.($query === '' ? '' : (str_contains($target, '?') ? '&' : '?').$query);
+    }
+
     public function validation(Request $request): string
     {
         $organisation = $request->route('organisation');
@@ -32,7 +56,7 @@ final class CatalogFormLocation
         abort_unless($request->routeIs('catalog.web.*') && is_string($organisation) && ($contact === null || is_string($contact)) && is_string($operation), 404);
         $target = $this->read($organisation, $contact, $operation);
         $referer = $request->header('Referer');
-        if ($contact === null || ! is_string($referer) || strlen($referer) > 8192 || preg_match('/[\x00-\x20\x7f\\\\]/', $referer)) {
+        if (! is_string($referer) || strlen($referer) > 8192 || preg_match('/[\x00-\x20\x7f\\\\]/', $referer)) {
             return $target;
         }
         $source = parse_url($referer);
@@ -40,6 +64,11 @@ final class CatalogFormLocation
             || ($source['scheme'] ?? '') !== $request->getScheme() || ($source['host'] ?? '') !== $request->getHost()
             || ($source['port'] ?? (($source['scheme'] ?? '') === 'https' ? 443 : 80)) !== $request->getPort()) {
             return $target;
+        }
+        if ($contact === null) {
+            $list = $target.(isset($source['query']) ? '?'.$source['query'] : '');
+
+            return strlen($list) <= 2048 && $this->catalogueReturn($list, $organisation) ? $list : $target;
         }
         parse_str($source['query'] ?? '', $query);
         $context = array_intersect_key($query, array_flip(['address', 'addressCursor', 'relationCursor', 'returnTo']));

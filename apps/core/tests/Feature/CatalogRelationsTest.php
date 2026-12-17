@@ -50,6 +50,25 @@ final class CatalogRelationsTest extends TestCase
         return [$base, $catalog, $organisation];
     }
 
+    public function test_filtered_contact_navigation_survives_saves_within_the_same_organisation_only(): void
+    {
+        [$base, $catalog] = $this->familyCatalog();
+        $list = $base.'/contacts?search=Ola&kind=person&status=active';
+        $profile = ['kind' => 'person', 'firstName' => 'Ola', 'lastName' => 'Voorbeeld', 'locale' => 'nl'];
+        $response = $this->from($list)->post($catalog.'/name-only', $profile + ['idempotencyKey' => (string) Str::uuid()]);
+        $person = DB::table('contacts')->where('first_name', 'Ola')->sole();
+        $detail = $base.'/contacts/'.$person->public_id;
+        $response->assertRedirect($detail.'?returnTo='.rawurlencode($list));
+        $input = ['nameOnly' => true, 'relationType' => 'sister', 'idempotencyKey' => (string) Str::uuid(), 'firstName' => 'Jo'] + $profile;
+        $path = $catalog.'/'.$person->public_id.'/related-contacts';
+        $this->from($detail.'?returnTo='.rawurlencode($list))->post($path, $input)
+            ->assertRedirect($detail.'?section=relations&returnTo='.rawurlencode($list));
+        foreach (['/organisations/'.Str::uuid().'/contacts', 'https://other.invalid/', $list.'&unknown=1'] as $unsafe) {
+            $this->from($detail.'?returnTo='.rawurlencode($unsafe))->post($path, $input)
+                ->assertRedirect($detail.'?section=relations');
+        }
+    }
+
     public function test_name_only_relative_is_atomic_scoped_and_can_be_retried(): void
     {
         [$base, $catalog] = $this->familyCatalog();
