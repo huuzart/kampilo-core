@@ -348,8 +348,13 @@
             "get": {
                 "operationId": "catalog.api.lookup",
                 "x-permission": "core.contacts.lookup",
-                "description": "Minimal active references only; no address, email, account or access details. status must be active.",
+                "description": "Active references only. With relatedTo, requires contact view and relationship management and includes current roles only for this result page.",
                 "parameters": [
+                    {
+                        "name": "relatedTo",
+                        "in": "query",
+                        "schema": { "type": "string", "format": "uuid" }
+                    },
                     {
                         "$ref": "#/components/parameters/Organisation"
                     },
@@ -4587,6 +4592,18 @@
                         "type": "object",
                         "additionalProperties": false,
                         "properties": {
+                            "activeRoles": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "contactId": { "type": "string", "format": "uuid" },
+                                        "type": { "type": "string" }
+                                    },
+                                    "required": ["contactId", "type"]
+                                }
+                            },
                             "data": {
                                 "type": "array",
                                 "items": {

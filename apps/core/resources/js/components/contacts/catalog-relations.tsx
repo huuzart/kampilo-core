@@ -57,13 +57,11 @@ function LinkRelation({
     contact,
     base,
     lookupBase,
-    relations,
     onCancel,
 }: {
     contact: CatalogContact;
     base: string;
     lookupBase: string;
-    relations: CatalogRelation[];
     onCancel: () => void;
 }) {
     const id = useId();
@@ -107,6 +105,7 @@ function LinkRelation({
             className={`${catalogPanel} space-y-5`}
             onSubmit={(event) => {
                 event.preventDefault();
+                if (!target || target.id !== form.data.targetContactId) return;
                 form.post(`${base}/relations`, {
                     preserveScroll: true,
                     onSuccess: onCancel,
@@ -169,19 +168,13 @@ function LinkRelation({
                 />
             </div>
             <CatalogPicker
-                key={targetKind}
+                key={contact.id + targetKind}
                 base={lookupBase}
                 kind={targetKind}
                 label={`Zoek een ${kindLabels[targetKind].toLocaleLowerCase('nl-BE')} om te koppelen`}
                 value={target}
                 excludeId={contact.id}
-                linkedIds={relations
-                    .filter(
-                        (relation) =>
-                            relation.isCurrent &&
-                            relationFamily(relation.type) === relationFamily(form.data.type),
-                    )
-                    .map((relation) => relation.otherContact.id)}
+                relationType={form.data.type}
                 onSelect={(value) => {
                     setTarget(value);
                     form.setData('targetContactId', value?.id ?? '');
@@ -354,7 +347,6 @@ export function CatalogRelations({
                     contact={contact}
                     base={base}
                     lookupBase={lookupBase}
-                    relations={relations}
                     onCancel={() => setMode(null)}
                 />
             )}

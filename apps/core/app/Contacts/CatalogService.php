@@ -27,13 +27,26 @@ final class CatalogService
     public function listing(ExecutionContext $context, array $filters, bool $lookup = false): array
     {
         $this->authorization->require($context, 'core', $lookup ? 'core.contacts.lookup' : 'core.contacts.view');
+        $relationSource = null;
+        if ($lookup && isset($filters['relatedTo'])) {
+            $this->authorization->require($context, 'core', 'core.contacts.view');
+            $this->authorization->require($context, 'core', 'core.contacts.relations.manage');
+            abort_unless(is_string($filters['relatedTo']) && Str::isUuid($filters['relatedTo']), 422);
+            $relationSource = $this->find($context, $filters['relatedTo']);
+            abort_if($relationSource->archived_at !== null, 409);
+            unset($filters['relatedTo']);
+        }
         abort_if(array_diff(array_keys($filters), ['search', 'kind', 'status', 'cursor']) !== [], 422);
         $search = $filters['search'] ?? '';
         $kind = $filters['kind'] ?? '';
         $status = $filters['status'] ?? 'active';
         abort_unless(is_string($search) && mb_strlen($search) <= 100 && in_array($kind, ['', 'person', 'company', 'branch'], true) && in_array($status, ['active', 'archived', 'all'], true), 422);
         abort_if($lookup && $status !== 'active', 422);
-        $signature = hash('sha256', json_encode([$context->organisationId, $search, $kind, $status, $lookup], JSON_THROW_ON_ERROR));
+        $scope = [$context->organisationId, $search, $kind, $status, $lookup];
+        if ($relationSource !== null) {
+            $scope[] = $relationSource->public_id;
+        }
+        $signature = hash('sha256', json_encode($scope, JSON_THROW_ON_ERROR));
         $after = '';
         if (isset($filters['cursor'])) {
             abort_unless(is_string($filters['cursor']) && strlen($filters['cursor']) <= 2048, 422);
@@ -63,7 +76,9 @@ final class CatalogService
             $contacts->where('c.public_id', '>', substr($after, 2));
         }
         $results = [];
+        $referenceIds = [];
         foreach ($contacts->orderBy('c.public_id')->limit(26)->get(['c.*', 'p.kind', 'p.name as catalog_name', 'p.archived_at', 'p.primary_address_id', 'primary_address.public_id as primary_public_id']) as $row) {
+            $referenceIds[$row->public_id] = (int) $row->id;
             $results[] = ['key' => 'c:'.$row->public_id, 'value' => $lookup ? $this->ref($row) : ['resultType' => 'contact', ...$this->contact($row)]];
         }
         if (! $lookup && $search !== '' && ! str_starts_with($after, 'c:')) {
@@ -80,8 +95,35 @@ final class CatalogService
         usort($results, fn ($a, $b) => strcmp($a['key'], $b['key']));
         $page = array_slice($results, 0, 25);
 
-        return ['contacts' => ['data' => array_column($page, 'value'), 'nextCursor' => count($results) > 25 ? Crypt::encryptString(json_encode(['query' => $signature, 'after' => $page[24]['key']], JSON_THROW_ON_ERROR)) : null],
+        $links = [];
+        if ($relationSource !== null) {
+            $ids = array_intersect_key($referenceIds, array_flip(array_column(array_column($page, 'value'), 'id')));
+            $links['activeRoles'] = $this->activeRoles($context, (int) $relationSource->id, $ids);
+        }
+
+        return ['contacts' => [...$links, 'data' => array_column($page, 'value'), 'nextCursor' => count($results) > 25 ? Crypt::encryptString(json_encode(['query' => $signature, 'after' => $page[24]['key']], JSON_THROW_ON_ERROR)) : null],
             'filters' => ['search' => $search, 'kind' => $kind, 'status' => $status], 'can' => $lookup ? [] : $this->can($context)];
+    }
+
+    /**
+     * @param  array<string,int>  $ids
+     * @return list<array{contactId:string,type:string}>
+     */
+    private function activeRoles(ExecutionContext $context, int $source, array $ids): array
+    {
+        $otherIds = array_flip($ids);
+        $relations = DB::table('contact_relations')->where('organisation_id', $context->organisationId)->whereNull('ended_at')
+            ->where(fn (Builder $query) => $query
+                ->where(fn (Builder $forward) => $forward->where('source_contact_id', $source)->whereIn('target_contact_id', $ids))
+                ->orWhere(fn (Builder $reverse) => $reverse->where('target_contact_id', $source)->whereIn('source_contact_id', $ids)))
+            ->get(['source_contact_id', 'target_contact_id', 'type']);
+        $roles = [];
+        foreach ($relations as $relation) {
+            $other = (int) $relation->source_contact_id === $source ? $relation->target_contact_id : $relation->source_contact_id;
+            $roles[] = ['contactId' => $otherIds[$other], 'type' => (string) $relation->type];
+        }
+
+        return $roles;
     }
 
     /**

@@ -4,18 +4,22 @@ import { Label } from '@kampilo/ui/components/label';
 import { Search } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { catalogPanel } from './catalog-fields';
-import { kindLabels } from './catalog-types';
-import type { ContactKind, ContactReference } from './catalog-types';
+import { kindLabels, relationFamily } from './catalog-types';
+import type { CatalogRelation, ContactKind, ContactReference } from './catalog-types';
 
 type LookupPage = {
-    contacts: { data: ContactReference[]; nextCursor: string | null };
+    contacts: {
+        data: ContactReference[];
+        nextCursor: string | null;
+        activeRoles?: { contactId: string; type: CatalogRelation['type'] }[];
+    };
 };
 export function CatalogPicker({
     base,
     label = 'Zoek in bestaande contacten',
     kind,
     excludeId,
-    linkedIds = [],
+    relationType,
     value,
     onSelect,
     disabled = false,
@@ -24,7 +28,7 @@ export function CatalogPicker({
     label?: string;
     kind?: ContactKind;
     excludeId?: string;
-    linkedIds?: string[];
+    relationType?: CatalogRelation['type'];
     value: ContactReference | null;
     onSelect: (contact: ContactReference | null) => void;
     disabled?: boolean;
@@ -42,10 +46,11 @@ export function CatalogPicker({
             sequence.current++;
             request.current?.abort();
         },
-        [base, kind],
+        [base, kind, excludeId],
     );
     async function find(cursor?: string) {
         request.current?.abort();
+        onSelect(null);
         const controller = new AbortController();
         request.current = controller;
         const current = ++sequence.current;
@@ -56,6 +61,7 @@ export function CatalogPicker({
         setSubmitted(term);
         const query = new URLSearchParams({ search: term });
         if (kind) query.set('kind', kind);
+        if (relationType && excludeId) query.set('relatedTo', excludeId);
         if (cursor) query.set('cursor', cursor);
         try {
             const response = await fetch(`${base}/lookup?${query}`, {
@@ -77,7 +83,7 @@ export function CatalogPicker({
                 return;
             }
             const result: LookupPage = await response.json();
-            if (!Array.isArray(result.contacts?.data))
+            if (!Array.isArray(result.contacts?.data) || (relationType && !Array.isArray(result.contacts.activeRoles)))
                 throw new Error(
                     'De zoekresultaten zijn niet beschikbaar. Probeer opnieuw.',
                 );
@@ -91,6 +97,11 @@ export function CatalogPicker({
             if (current === sequence.current) setLoading(false);
         }
     }
+    const linkedIds = new Set(
+        page?.activeRoles
+            ?.filter((role) => relationType && relationFamily(role.type) === relationFamily(relationType))
+            .map((role) => role.contactId),
+    );
     return (
         <div className="space-y-3">
             <Label htmlFor={id}>{label}</Label>
@@ -165,8 +176,8 @@ export function CatalogPicker({
                                     </p>
                                     <p className="text-sm text-muted-foreground">
                                         {kindLabels[contact.kind]}
-                                        {linkedIds.includes(contact.id)
-                                            ? ' · Al verbonden; je kunt een andere rol toevoegen'
+                                        {linkedIds.has(contact.id)
+                                            ? ' · Deze rol is al gekoppeld'
                                             : ''}
                                         {contact.id === excludeId
                                             ? ' · Deze fiche'
@@ -181,13 +192,15 @@ export function CatalogPicker({
                                             : 'outline'
                                     }
                                     disabled={
-                                        disabled || contact.id === excludeId
+                                        disabled || contact.id === excludeId || linkedIds.has(contact.id)
                                     }
                                     onClick={() => onSelect(contact)}
                                 >
-                                    {value?.id === contact.id
-                                        ? 'Geselecteerd'
-                                        : 'Kiezen'}
+                                    {linkedIds.has(contact.id)
+                                        ? 'Al gekoppeld'
+                                        : value?.id === contact.id
+                                          ? 'Geselecteerd'
+                                          : 'Kiezen'}
                                 </Button>
                             </li>
                         ))}

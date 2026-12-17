@@ -35,7 +35,7 @@ final class CatalogRelationsTest extends TestCase
             'organisation_id' => $organisation->id, 'membership_id' => $membership, 'role_id' => $role,
         ]);
         app(CentralPermissionRegistry::class)->synchronize();
-        foreach (['view', 'create', 'relations.manage'] as $permission) {
+        foreach (['view', 'create', 'relations.manage', 'lookup'] as $permission) {
             DB::table('role_permissions')->insert([
                 'organisation_id' => $organisation->id, 'role_id' => $role, 'permission' => 'core.contacts.'.$permission, 'effect' => 'ALLOW',
             ]);
@@ -68,6 +68,14 @@ final class CatalogRelationsTest extends TestCase
         $relative = DB::table('contacts')->where('organisation_id', $person->organisation_id)->where('first_name', 'Evi')->sole();
         $this->assertNull($relative->email);
         $this->assertNull($relative->phone);
+        $lookup = $catalog.'/lookup?search=Evi';
+        $this->getJson($lookup)->assertOk()->assertJsonMissingPath('contacts.activeRoles');
+        $this->getJson($lookup.'&relatedTo='.$person->public_id)->assertOk()
+            ->assertJsonPath('contacts.activeRoles.0.contactId', $relative->public_id)
+            ->assertJsonPath('contacts.activeRoles.0.type', 'mother');
+        $this->getJson($catalog.'/lookup?search=Kit&relatedTo='.$relative->public_id)->assertOk()
+            ->assertJsonPath('contacts.activeRoles.0.contactId', $person->public_id);
+        $this->getJson($lookup.'&relatedTo='.Str::uuid())->assertNotFound();
         $this->assertDatabaseCount('contact_relations', 1);
         $this->assertDatabaseHas('contact_relations', ['source_contact_id' => $person->id, 'target_contact_id' => $relative->id, 'type' => 'mother']);
     }
