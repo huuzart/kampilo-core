@@ -55,6 +55,9 @@ export function pageSteps(component: string, href: string, info: PageInfo, headi
     const menu = info.appWorkspace;
     const exact = info.navigation?.find((item) => pathname(item.href) === path);
     if (!menu) {
+        if (component === 'organisation-settings' && path.endsWith('/settings/person-relations')) {
+            return [{ title: 'Persoonsrelaties', href }];
+        }
         const title = titles[component] || exact?.title || (component.startsWith('settings/') ? heading : '') || 'Overzicht';
         return [{ title: title === 'Overzicht' && heading ? heading : title, storedTitle: title, href }];
     }

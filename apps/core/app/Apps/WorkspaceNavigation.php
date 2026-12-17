@@ -101,6 +101,9 @@ final class WorkspaceNavigation
         if ($path === $base.'/settings') {
             return ['block' => 'settings', 'section' => 'overview'];
         }
+        if ($path === $base.'/settings/person-relations') {
+            return ['block' => 'settings', 'section' => $path];
+        }
         if ($path === $base.'/app-launcher') {
             return ['block' => 'apps', 'section' => 'launcher'];
         }

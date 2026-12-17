@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Apps\WorkspaceNavigation;
+use App\Contacts\CatalogService;
 use App\Security\PermissionDecisions;
 use App\Settings\OrganisationSettings;
 use Illuminate\Http\Request;
@@ -19,6 +20,17 @@ final class OrganisationNavigationController extends Controller
         abort_unless($settings->canView($context), 403);
 
         return $this->respond($request, 'organisation-settings', $settings->listing($context, $request->attributes->get('kampilo.organisation')));
+    }
+
+    public function personalRelations(Request $request, CatalogService $catalog): Response
+    {
+        $context = $this->context($request);
+
+        return $this->respond($request, 'organisation-settings', [
+            'organisation' => $request->attributes->get('kampilo.organisation'),
+            'cards' => [],
+            'personalRelations' => $catalog->personalRelations($context),
+        ]);
     }
 
     public function apps(Request $request, WorkspaceNavigation $navigation): Response

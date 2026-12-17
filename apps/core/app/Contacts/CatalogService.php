@@ -504,6 +504,17 @@ final class CatalogService
         return ['label' => $input['label'], 'purpose' => $input['purpose'], 'street' => $input['street'], 'number' => $input['number'], 'postal_code' => $input['postalCode'], 'city' => $input['city'], 'country' => $input['country']];
     }
 
+    /** @return list<array{label:string,inverse:string}> */
+    public function personalRelations(ExecutionContext $context): array
+    {
+        $this->authorization->require($context, 'core', 'core.contacts.relations.manage');
+
+        return array_map(fn (string $type): array => [
+            'label' => $this->relationLabel($type, true),
+            'inverse' => $this->relationLabel($type, false),
+        ], CatalogInput::PERSONAL_RELATIONS);
+    }
+
     private function relationLabel(string $type, bool $forward): string
     {
         return match ($type) {

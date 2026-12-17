@@ -143,3 +143,13 @@ test('project context precedes one app menu and destinations occur once', () => 
     const index = renderToStaticMarkup(React.createElement(exports.AppWorkspaceMenu, { menu: { ...menu, project: null } }));
     assert.doesNotMatch(index, /Project wisselen|Werkapps/u);
 });
+
+test('a contact reference list is distinct from the settings overview in the trail', () => {
+    const trail = trailModule();
+    const scope = { user: 'one', organisation: 'north' };
+    const settings = '/organisations/north/settings';
+    const visit = (path) => trail.visit(scope, trail.pageSteps('organisation-settings', settings + path, {}, ''));
+    visit('');
+    assert.deepEqual(visit('/person-relations').map((item) => item.title), ['Instellingen', 'Persoonsrelaties']);
+    assert.equal(visit('').length, 1);
+});

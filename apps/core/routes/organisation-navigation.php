@@ -18,3 +18,6 @@ foreach (['web', 'api'] as $transport) {
         Route::get($prefix.'/organisations/{organisation}/access-rights', [OrganisationNavigationController::class, 'rights'])->whereUuid('organisation')->name('organisation-navigation.'.$transport.'.rights');
     });
 }
+
+Route::get('/organisations/{organisation}/settings/person-relations', [OrganisationNavigationController::class, 'personalRelations'])
+    ->middleware('kampilo.web')->whereUuid('organisation')->name('organisation-navigation.web.person-relations');

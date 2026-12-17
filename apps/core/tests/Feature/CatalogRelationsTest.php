@@ -88,6 +88,20 @@ final class CatalogRelationsTest extends TestCase
         $this->assertDatabaseCount('contact_relations', 1);
     }
 
+    public function test_personal_relations_reference_lists_both_directions_for_authorised_members_only(): void
+    {
+        [$base, , $organisation] = $this->familyCatalog();
+        $path = $base.'/settings/person-relations';
+        $this->get($base.'/settings')->assertInertia(fn (Assert $page) => $page->component('organisation-settings')
+            ->where('cards.1.title', 'Basislijsten')->where('cards.1.actions.0.label', 'Persoonsrelaties')->where('cards.1.actions.0.href', $path));
+        $this->get($path)->assertInertia(fn (Assert $page) => $page->component('organisation-settings')
+            ->has('personalRelations', 9)
+            ->where('personalRelations', fn ($items) => collect($items)->contains(fn ($item) => $item['label'] === 'Moeder' && $item['inverse'] === 'Kind')
+                && collect($items)->contains(fn ($item) => $item['label'] === 'Broer' && $item['inverse'] === 'Broer of zus')));
+        DB::table('role_permissions')->where('organisation_id', $organisation->id)->where('permission', 'core.contacts.relations.manage')->delete();
+        $this->get($path)->assertForbidden();
+    }
+
     public function test_filtered_contact_navigation_survives_saves_within_the_same_organisation_only(): void
     {
         [$base, $catalog] = $this->familyCatalog();

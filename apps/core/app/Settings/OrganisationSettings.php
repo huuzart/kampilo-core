@@ -95,6 +95,10 @@ final class OrganisationSettings
             }
         }
 
+        if ($this->allows($context, 'core.contacts.relations.manage')) {
+            $actions[] = ['label' => 'Persoonsrelaties', 'href' => route('organisation-navigation.web.person-relations', ['organisation' => $context->organisationId], false)];
+        }
+
         return $actions;
     }
 

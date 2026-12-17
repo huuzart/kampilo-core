@@ -44,9 +44,11 @@ const icons: Record<string, LucideIcon> = {
 export default function OrganisationSettings({
     organisation,
     cards,
+    personalRelations,
 }: {
     organisation: { id: string; name: string };
     cards: SettingsCard[];
+    personalRelations?: { label: string; inverse: string }[];
 }) {
     const [search, setSearch] = useState('');
     const visible = useMemo(() => {
@@ -60,6 +62,65 @@ export default function OrganisationSettings({
                 .includes(query),
         );
     }, [cards, search]);
+
+    if (personalRelations) {
+        const query = search.trim().toLocaleLowerCase('nl');
+        const rows = personalRelations.filter(({ label, inverse }) =>
+            [label, inverse].some((text) => text.toLocaleLowerCase('nl').includes(query)),
+        );
+        return (
+            <>
+                <Head title={`Persoonsrelaties · ${organisation.name}`} />
+                <main className="mx-auto grid w-full max-w-3xl gap-5 p-4 sm:p-8">
+                    <SectionHeading eyebrow="Basislijsten" title="Persoonsrelaties">
+                        In Connect kies je op de eerste fiche welke rol de andere persoon heeft.
+                        De tweede fiche toont automatisch de tegenrol.
+                    </SectionHeading>
+                    <label className="grid gap-2 text-sm font-medium">
+                        Zoek een rol of tegenrol
+                        <input
+                            type="search"
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                            placeholder="Bijvoorbeeld moeder of kind"
+                            className="min-h-11 rounded-lg border border-input bg-card px-3 text-base"
+                        />
+                    </label>
+                    <Card>
+                        <CardContent>
+                            <table className="w-full table-fixed text-left text-sm">
+                                <caption className="sr-only">Rollen op beide contactfiches</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col" className="py-3 pr-3">Rol in Connect</th>
+                                        <th scope="col" className="py-3">Tegenrol</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="break-words">
+                                    {rows.map(({ label, inverse }) => (
+                                        <tr key={label} className="border-t">
+                                            <th scope="row" className="py-3 pr-3 font-medium">{label}</th>
+                                            <td className="py-3">{inverse}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                            {rows.length === 0 && <p role="status" className="py-3">Geen passende rol gevonden.</p>}
+                        </CardContent>
+                    </Card>
+                    <p className="text-sm text-muted-foreground">
+                        Dit zijn de vaste rollen van Connect. Kies bij twijfel ‘Broer of zus’.
+                        De tegenrol hangt nooit af van de voornaam.
+                    </p>
+                    <div>
+                        <Button variant="outline" asChild>
+                            <Link href={`/organisations/${organisation.id}/settings`}>Terug naar instellingen</Link>
+                        </Button>
+                    </div>
+                </main>
+            </>
+        );
+    }
 
     return (
         <>
