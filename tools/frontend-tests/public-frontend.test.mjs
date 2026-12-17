@@ -122,3 +122,33 @@ test('contact creation only hands off an explicit person and waits for the match
     channel.onmessage({ data: { accepted: 'P', organisation: 'north' } });
     assert.equal(closed, true);
 });
+
+test('project context precedes one app menu and destinations occur once', () => {
+    const source = readFileSync(new URL('../../apps/core/resources/js/components/app-workspace-menu.tsx', import.meta.url), 'utf8');
+    const { outputText } = ts.transpileModule(source, {
+        compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    });
+    const pass = ({ children }) => children;
+    const mocks = {
+        ...stubs,
+        'lucide-react': { ChevronDown: icon('down') },
+        '@kampilo/ui/components/dropdown-menu': {
+            DropdownMenu: pass, DropdownMenuTrigger: pass, DropdownMenuContent: pass, DropdownMenuItem: pass,
+        },
+    };
+    const exports = {};
+    new Function('require', 'exports', outputText)((name) => mocks[name] ?? require(name), exports);
+    const home = { label: 'Overzicht', href: '/example/a', current: true };
+    const menu = {
+        name: 'Voorbeeld', project: { id: 'a', name: 'Voorjaar' }, projectIndex: '/example',
+        links: [home], configuration: [], reports: [], switches: [{ label: 'Najaar', href: '/example/b' }],
+        sections: [{ label: 'Projecten', items: [{ label: 'Alle projecten', href: '/example' }] }],
+        projectApps: [home, { label: 'Andere app', href: '/other/a' }],
+    };
+    const markup = renderToStaticMarkup(React.createElement(exports.AppWorkspaceMenu, { menu }));
+    assert.match(markup, /Voorjaar.*Menu Voorbeeld.*Projecten.*Werkapps.*Andere app/u);
+    assert.equal(markup.split('Alle projecten').length, 2);
+    assert.equal(markup.split('href="/example/a"').length, 2);
+    const index = renderToStaticMarkup(React.createElement(exports.AppWorkspaceMenu, { menu: { ...menu, project: null } }));
+    assert.doesNotMatch(index, /Project wisselen|Werkapps/u);
+});

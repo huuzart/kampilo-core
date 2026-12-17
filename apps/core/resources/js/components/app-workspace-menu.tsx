@@ -95,28 +95,17 @@ export function AppWorkspaceMenu({ menu }: { menu: AppWorkspace }) {
         { label: 'Rapporten', items: menu.reports },
     ];
 
+    const indexInMenu = sections.some(({ items }) =>
+        items.some(({ href }) => href === menu.projectIndex),
+    );
+    const otherApps = menu.projectApps.filter(
+        (app) => !menu.links.some(({ href }) => href === app.href),
+    );
+
     return (
         <div className="grid gap-2 border-b border-border bg-card px-4 py-3 sm:px-6">
-            <nav
-                aria-label={`Menu ${menu.name}`}
-                className="flex flex-wrap items-center gap-x-2"
-            >
-                <span className="px-1 py-3 text-sm font-semibold">
-                    {menu.name}
-                </span>
-                {menu.links.map((item) => (
-                    <DestinationLink key={item.href} item={item} />
-                ))}
-                {sections.map(({ label, items }) => (
-                    <DestinationMenu key={label} label={label} items={items} />
-                ))}
-                <DestinationMenu
-                    label="Configuratie"
-                    items={menu.configuration}
-                />
-            </nav>
             {menu.project && (
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-border pt-2">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-border pb-2">
                     <nav
                         aria-label="Project wisselen"
                         className="flex flex-wrap items-center gap-x-2"
@@ -129,33 +118,25 @@ export function AppWorkspaceMenu({ menu }: { menu: AppWorkspace }) {
                         </p>
                         <DestinationMenu
                             label="Project wisselen"
-                            items={[
-                                ...menu.switches,
-                                {
-                                    label: 'Alle projecten',
-                                    href: menu.projectIndex,
-                                    current: false,
-                                },
-                            ]}
+                            items={
+                                indexInMenu
+                                    ? menu.switches
+                                    : [
+                                          ...menu.switches,
+                                          {
+                                              label: 'Alle projecten',
+                                              href: menu.projectIndex,
+                                              current: false,
+                                          },
+                                      ]
+                            }
                         />
                     </nav>
-                    <nav
-                        aria-label="Apps in dit project"
-                        className="flex flex-wrap items-center gap-x-2"
-                    >
-                        <span className="px-1 text-sm font-semibold">
-                            Apps in dit project
-                        </span>
-                        {menu.projectApps.map((item) => (
-                            <DestinationLink key={item.href} item={item} />
-                        ))}
-                        {accessHelp.length === 0 &&
-                            menu.projectApps.length === 0 && (
-                                <p className="px-1 py-2 text-sm text-muted-foreground">
-                                    Er zijn voor jou geen werkapps beschikbaar.
-                                </p>
-                            )}
-                    </nav>
+                    {accessHelp.length === 0 && menu.projectApps.length === 0 && (
+                        <p className="px-1 py-2 text-sm text-muted-foreground">
+                            Er zijn voor jou geen werkapps beschikbaar.
+                        </p>
+                    )}
                     {accessHelp.map(({ app, assignmentUrl }) => (
                         <p
                             key={app}
@@ -176,6 +157,27 @@ export function AppWorkspaceMenu({ menu }: { menu: AppWorkspace }) {
                     ))}
                 </div>
             )}
+            <nav
+                aria-label={`Menu ${menu.name}`}
+                className="flex flex-wrap items-center gap-x-2"
+            >
+                <span className="px-1 py-3 text-sm font-semibold">
+                    {menu.name}
+                </span>
+                {menu.links.map((item) => (
+                    <DestinationLink key={item.href} item={item} />
+                ))}
+                {sections.map(({ label, items }) => (
+                    <DestinationMenu key={label} label={label} items={items} />
+                ))}
+                {menu.project && (
+                    <DestinationMenu label="Werkapps" items={otherApps} />
+                )}
+                <DestinationMenu
+                    label="Configuratie"
+                    items={menu.configuration}
+                />
+            </nav>
         </div>
     );
 }
