@@ -55,7 +55,8 @@ final class CatalogFormLocation
         $operation = $request->route('operation');
         abort_unless($request->routeIs('catalog.web.*') && is_string($organisation) && ($contact === null || is_string($contact)) && is_string($operation), 404);
         $target = $this->read($organisation, $contact, $operation);
-        $referer = $request->header('Referer');
+        // Private pages suppress Referer. The explicit navigation hint is subject to the same checks.
+        $referer = $request->header('X-Kampilo-Catalog-Location') ?? $request->header('Referer');
         if (! is_string($referer) || strlen($referer) > 8192 || preg_match('/[\x00-\x20\x7f\\\\]/', $referer)) {
             return $target;
         }

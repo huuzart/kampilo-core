@@ -6,6 +6,7 @@ import { useEffect, useId, useState } from 'react';
 import { CatalogAction } from './catalog-action';
 import {
     CatalogFeedback,
+    catalogLocationHeaders,
     CatalogField,
     CatalogVersion,
     catalogPanel,
@@ -51,7 +52,7 @@ export function CatalogAddressForm({
                 form.submit(
                     address ? 'patch' : 'post',
                     `${base}/addresses${address ? `/${address.id}` : ''}`,
-                    { preserveScroll: true, onSuccess: onCancel },
+                    { headers: catalogLocationHeaders(), preserveScroll: true, onSuccess: onCancel },
                 );
             }}
         >

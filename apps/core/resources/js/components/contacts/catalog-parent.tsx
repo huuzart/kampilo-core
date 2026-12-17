@@ -3,6 +3,7 @@ import { Button } from '@kampilo/ui/components/button';
 import { useState } from 'react';
 import {
     CatalogFeedback,
+    catalogLocationHeaders,
     CatalogVersion,
     catalogPanel,
 } from './catalog-fields';
@@ -66,6 +67,7 @@ export function CatalogParent({
                     onSubmit={(event) => {
                         event.preventDefault();
                         form.post(`${base}/parent`, {
+                            headers: catalogLocationHeaders(),
                             preserveScroll: true,
                             onSuccess: () => {
                                 setEditing(false);

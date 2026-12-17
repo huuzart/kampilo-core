@@ -6,6 +6,7 @@ import { useId, useState } from 'react';
 import { CatalogAction } from './catalog-action';
 import {
     CatalogFeedback,
+    catalogLocationHeaders,
     CatalogField,
     CatalogVersion,
     catalogPanel,
@@ -107,6 +108,7 @@ function LinkRelation({
                 event.preventDefault();
                 if (!target || target.id !== form.data.targetContactId) return;
                 form.post(`${base}/relations`, {
+                    headers: catalogLocationHeaders(),
                     preserveScroll: true,
                     onSuccess: onCancel,
                 });
@@ -227,6 +229,7 @@ function EditRelation({
             onSubmit={(event) => {
                 event.preventDefault();
                 form.patch(`${base}/relations/${relation.id}`, {
+                    headers: catalogLocationHeaders(),
                     preserveScroll: true,
                     onSuccess: onCancel,
                 });

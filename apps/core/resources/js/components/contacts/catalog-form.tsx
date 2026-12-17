@@ -3,6 +3,7 @@ import { Button } from '@kampilo/ui/components/button';
 import { useId, useState } from 'react';
 import {
     CatalogFeedback,
+    catalogLocationHeaders,
     CatalogField,
     CatalogVersion,
     catalogSelect,
@@ -188,6 +189,7 @@ export function CatalogForm({
                     contact ? 'patch' : 'post',
                     nameOnlyMode && !related ? url + '/name-only' : url,
                     {
+                        headers: catalogLocationHeaders(),
                         preserveScroll: true,
                         onSuccess: (page) => {
                             form.setData('idempotencyKey', crypto.randomUUID());

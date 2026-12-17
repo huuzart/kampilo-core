@@ -9,7 +9,7 @@ import {
     DialogTitle,
 } from '@kampilo/ui/components/dialog';
 import { useRef, useState } from 'react';
-import { CatalogFeedback } from './catalog-fields';
+import { CatalogFeedback, catalogLocationHeaders } from './catalog-fields';
 import { useCatalogRecheck } from './catalog-recheck';
 import { useContactRequestKey } from './use-contact-request-key';
 
@@ -104,6 +104,7 @@ export function CatalogAction({
                                     idempotencyKey,
                                 }));
                                 form.submit(method, url, {
+                                    headers: catalogLocationHeaders(),
                                     preserveScroll: true,
                                     onSuccess: () => {
                                         setOpen(false);

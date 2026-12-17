@@ -10,6 +10,19 @@ export const catalogPanel =
 export const catalogSelect =
     'min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
+export function catalogLocationHeaders(): Record<string, string> {
+    const source = new URL(window.location.href);
+    const query = new URLSearchParams();
+    for (const key of ['search', 'kind', 'status', 'cursor', 'returnTo', 'address', 'addressCursor', 'relationCursor']) {
+        const value = source.searchParams.get(key);
+        if (value) query.set(key, value);
+    }
+    const location = source.origin + source.pathname + '?' + query.toString();
+    return query.size && location.length <= 8192
+        ? { 'X-Kampilo-Catalog-Location': location }
+        : {};
+}
+
 export function catalogMfaConfirmationUrl(pathname: string) {
     const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
     const contactPath = new RegExp(
