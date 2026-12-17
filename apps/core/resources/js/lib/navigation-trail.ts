@@ -108,9 +108,6 @@ export function visit(scope: TrailScope, direct: Step[]) {
     if (!last) { resetTrail(); return []; }
     const previous = read(scope);
     const items = reset || previous.length ? follow(previous, last) : steps;
-    if (steps.length === 2 && last.title === 'Contactfiche' && !items.some((step) => pathname(step.href) === pathname(steps[0].href))) {
-        items.splice(items.length - 1, 0, steps[0]);
-    }
     reset = false;
     current = { scope, items };
     // Persist only generic labels and non-personal filters. Contact names and tab titles

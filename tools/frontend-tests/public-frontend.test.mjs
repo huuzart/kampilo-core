@@ -153,3 +153,19 @@ test('a contact reference list is distinct from the settings overview in the tra
     assert.deepEqual(visit('/person-relations').map((item) => item.title), ['Instellingen', 'Persoonsrelaties']);
     assert.equal(visit('').length, 1);
 });
+
+test('direct contact visits include the list but a project link preserves the actual route', () => {
+    const trail = trailModule();
+    const scope = { user: 'one', organisation: 'north' };
+    const base = '/organisations/north/';
+    const person = [{ title: 'Connect', href: base + 'contacts' }, { title: 'Contactfiche', href: base + 'contacts/a' }];
+    assert.deepEqual(trail.visit(scope, person), person);
+    trail.resetTrail();
+    const home = { title: 'Werkapp', href: base + 'work/projects/a' };
+    const team = { title: 'Team', href: home.href + '/team?date=2027-07-20' };
+    trail.visit(scope, [home]);
+    trail.visit(scope, [team]);
+    assert.deepEqual(trail.visibleTrail(trail.visit(scope, person)).visible, [home, team, person[1]]);
+    assert.deepEqual(trail.visit(scope, [team]), [home, team]);
+    assert.deepEqual(trail.visit(scope, [home]), [home]);
+});
