@@ -356,6 +356,7 @@
   "apps/core/resources/js/layouts/settings/layout.tsx",
   "apps/core/resources/js/lib/app-workspace-history.ts",
   "apps/core/resources/js/lib/contact-extensions.ts",
+  "apps/core/resources/js/lib/contact-return.ts",
   "apps/core/resources/js/lib/domain-dns.ts",
   "apps/core/resources/js/lib/navigation-trail.ts",
   "apps/core/resources/js/lib/organisation-navigation.ts",

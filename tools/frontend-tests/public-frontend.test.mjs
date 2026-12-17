@@ -92,3 +92,33 @@ test('workspace paths use supplied destinations and never cross accounts or orga
     assert.deepEqual(trail.visit({ ...scope, user: 'two' }, contacts), contacts);
     assert.equal(trail.visit({ ...scope, organisation: 'south' }, contacts).length, 0);
 });
+
+test('contact creation only hands off an explicit person and waits for the matching list', () => {
+    const source = readFileSync(new URL('../../apps/core/resources/js/lib/contact-return.ts', import.meta.url), 'utf8');
+    const { outputText } = ts.transpileModule(source, {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    });
+    let channel, closed = false;
+    const sent = [];
+    class FakeChannel {
+        constructor(name) { channel = this; this.name = name; }
+        postMessage(message) { sent.push(message); }
+        close() {}
+    }
+    const api = {};
+    new Function('exports', 'BroadcastChannel', 'window', outputText)(api, FakeChannel, {
+        setTimeout() {}, clearTimeout() {}, close() { closed = true; },
+    });
+    const id = '2308bd13-9046-4b9b-8c68-4f4ff4dc1bc1';
+    assert.equal(api.contactReturn('#new-person=' + id), id);
+    assert.equal(api.contactReturn('#new-person=invalid'), undefined);
+    api.sendCreatedPerson(id, 'north', { kind: 'company', id: 'B' });
+    assert.equal(sent.length, 0);
+    api.sendCreatedPerson(id, 'north', { kind: 'person', id: 'P', email: 'private@example.test' });
+    assert.deepEqual(sent, [{ organisation: 'north', id: 'P' }]);
+    assert.equal(channel.name, 'kampilo.contact.' + id);
+    channel.onmessage({ data: { accepted: 'P', organisation: 'south' } });
+    assert.equal(closed, false);
+    channel.onmessage({ data: { accepted: 'P', organisation: 'north' } });
+    assert.equal(closed, true);
+});

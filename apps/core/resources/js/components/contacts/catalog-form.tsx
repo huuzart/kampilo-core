@@ -90,7 +90,7 @@ export function CatalogForm({
     sourceContact?: ContactReference;
     allowedKinds?: ContactKind[];
     onCancel?: () => void;
-    onSaved?: () => void;
+    onSaved?: (saved?: CatalogContact) => void;
 }) {
     const id = useId();
     const [parent, setParent] = useState<ContactReference | null>(
@@ -182,9 +182,9 @@ export function CatalogForm({
                     nameOnlyMode ? url + '/name-only' : url,
                     {
                         preserveScroll: true,
-                        onSuccess: () => {
+                        onSuccess: (page) => {
                             form.setData('idempotencyKey', crypto.randomUUID());
-                            onSaved?.();
+                            onSaved?.(page.props.contact as CatalogContact | undefined);
                         },
                     },
                 );
