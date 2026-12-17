@@ -437,6 +437,7 @@
   "apps/core/tests/Feature/NotificationTest.php",
   "apps/core/tests/Feature/OrganisationContextTest.php",
   "apps/core/tests/Feature/PermissionCatalogueTest.php",
+  "apps/core/tests/Feature/PrivilegedMfaPolicyTest.php",
   "apps/core/tests/Feature/PermissionRegistryTest.php",
   "apps/core/tests/Feature/RolePresetRegistryTest.php",
   "apps/core/tests/Feature/SignedCoreEntitlementTest.php",

@@ -12,6 +12,10 @@ class PrivilegedMfa
 {
     public const SESSION_KEY = 'core.privileged_mfa';
 
+    private const DEFAULT_BROWSER_MINUTES = 15;
+
+    private const DEV_BROWSER_MINUTES = 1440;
+
     // This digest binds framework-verified session evidence to the current TOTP
     // configuration. It does not verify TOTP or implement an authentication protocol.
     public function configuration(User $user): string
@@ -59,6 +63,20 @@ class PrivilegedMfa
             && hash_equals($this->configuration($user), $proof['configuration'])
             && is_int($proof['verified_at'] ?? null)
             && $proof['verified_at'] <= now()->timestamp
-            && $proof['verified_at'] > now()->subMinutes(15)->timestamp;
+            && $proof['verified_at'] > now()->subMinutes($this->browserMinutes($request))->timestamp;
+    }
+
+    private function browserMinutes(Request $request): int
+    {
+        $origin = config('session.dev_mfa_origin');
+
+        return config('control_onboarding.production') === false
+            && config('control_onboarding.management') === 'control'
+            && is_string($origin) && str_starts_with($origin, 'https://')
+            && $origin === config('app.url')
+            && $origin === config('control_onboarding.core_origin')
+            && $origin === $request->getSchemeAndHttpHost()
+            ? self::DEV_BROWSER_MINUTES
+            : self::DEFAULT_BROWSER_MINUTES;
     }
 }

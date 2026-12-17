@@ -32,6 +32,8 @@ return [
 
     'lifetime' => (int) env('SESSION_LIFETIME', 120),
 
+    'dev_mfa_origin' => env('KAMPILO_PUBLIC_LIVE') === false ? env('KAMPILO_DEV_MFA_ORIGIN') : null,
+
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
     /*
