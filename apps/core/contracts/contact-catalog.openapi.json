@@ -5651,6 +5651,71 @@
                             "addressCountry",
                             "relationType"
                         ]
+                    },
+                    {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "idempotencyKey": {
+                                "type": "string",
+                                "format": "uuid"
+                            },
+                            "kind": {
+                                "const": "person"
+                            },
+                            "firstName": {
+                                "type": "string",
+                                "maxLength": 100
+                            },
+                            "lastName": {
+                                "type": "string",
+                                "maxLength": 100
+                            },
+                            "locale": {
+                                "enum": [
+                                    "nl",
+                                    "fr",
+                                    "en"
+                                ]
+                            },
+                            "relationType": {
+                                "type": "string",
+                                "enum": [
+                                    "personal",
+                                    "spouse",
+                                    "father",
+                                    "mother",
+                                    "son",
+                                    "daughter",
+                                    "brother",
+                                    "sister",
+                                    "sibling"
+                                ]
+                            },
+                            "function": {
+                                "anyOf": [
+                                    {
+                                        "type": "string",
+                                        "maxLength": 160
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
+                            },
+                            "nameOnly": {
+                                "const": true
+                            }
+                        },
+                        "required": [
+                            "idempotencyKey",
+                            "kind",
+                            "firstName",
+                            "lastName",
+                            "locale",
+                            "relationType",
+                            "nameOnly"
+                        ]
                     }
                 ]
             },

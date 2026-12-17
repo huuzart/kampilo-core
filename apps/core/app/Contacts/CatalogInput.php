@@ -45,6 +45,12 @@ final class CatalogInput
             if ($operation === 'related-create') {
                 $rules += ['relationType' => ['required', Rule::in(self::RELATIONS)], 'function' => ['nullable', 'string', 'max:160']];
             }
+            if ($operation === 'related-create' && ($input['nameOnly'] ?? null) === true) {
+                abort_unless($kind === 'person', 422);
+                $rules = array_intersect_key($rules, array_flip(['kind', 'firstName', 'lastName', 'locale', 'function', 'idempotencyKey']));
+                $rules['nameOnly'] = ['required', 'boolean'];
+                $rules['relationType'] = ['required', Rule::in(self::PERSONAL_RELATIONS)];
+            }
             if ($nameOnly) {
                 abort_unless($kind === 'person' && in_array($operation, ['create', 'update'], true), 422);
                 $rules = array_intersect_key($rules, array_flip(['kind', 'firstName', 'lastName', 'locale', 'version', 'idempotencyKey']));

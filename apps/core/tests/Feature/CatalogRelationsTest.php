@@ -16,7 +16,8 @@ final class CatalogRelationsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_sibling_labels_are_directional_and_share_one_active_relationship(): void
+    /** @return array{string,string} */
+    private function familyCatalog(): array
     {
         $this->withoutVite();
         $organisation = Organisation::query()->create(['name' => 'Vereniging familietest']);
@@ -45,6 +46,35 @@ final class CatalogRelationsTest extends TestCase
 
         $base = '/organisations/'.$organisation->id;
         $catalog = $base.'/contact-catalog';
+
+        return [$base, $catalog];
+    }
+
+    public function test_name_only_relative_is_atomic_scoped_and_can_be_retried(): void
+    {
+        [$base, $catalog] = $this->familyCatalog();
+        $profile = ['kind' => 'person', 'firstName' => 'Kit', 'lastName' => 'Voorbeeld', 'locale' => 'nl'];
+        $this->post($catalog.'/name-only', $profile + ['idempotencyKey' => (string) Str::uuid()])->assertRedirect();
+        $person = DB::table('contacts')->where('first_name', 'Kit')->sole();
+        $path = $catalog.'/'.$person->public_id.'/related-contacts';
+        $input = ['nameOnly' => true, 'relationType' => 'mother', 'firstName' => 'Evi', 'idempotencyKey' => (string) Str::uuid()] + $profile;
+        $this->postJson($path, ['relationType' => 'employee'] + $input)->assertUnprocessable();
+        $this->postJson($path, ['lastName' => ''] + $input)->assertUnprocessable();
+        $this->postJson($path, ['phone' => '0412345678'] + $input)->assertUnprocessable();
+        $this->assertDatabaseMissing('contacts', ['first_name' => 'Evi']);
+        foreach ([1, 2] as $attempt) {
+            $this->post($path, $input)->assertRedirect($base.'/contacts/'.$person->public_id.'?section=relations');
+        }
+        $relative = DB::table('contacts')->where('organisation_id', $person->organisation_id)->where('first_name', 'Evi')->sole();
+        $this->assertNull($relative->email);
+        $this->assertNull($relative->phone);
+        $this->assertDatabaseCount('contact_relations', 1);
+        $this->assertDatabaseHas('contact_relations', ['source_contact_id' => $person->id, 'target_contact_id' => $relative->id, 'type' => 'mother']);
+    }
+
+    public function test_sibling_labels_are_directional_and_share_one_active_relationship(): void
+    {
+        [$base, $catalog] = $this->familyCatalog();
         $ids = [];
         foreach (['Robin', 'Kim', 'Sam', 'Noa'] as $name) {
             $this->post($catalog.'/name-only', [

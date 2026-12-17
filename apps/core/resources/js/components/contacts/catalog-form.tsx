@@ -121,7 +121,7 @@ export function CatalogForm({
     const person = form.data.kind === 'person';
     const nameOnlyAvailable =
         person &&
-        !related &&
+        (!related || sourceContact?.kind === 'person') &&
         (!contact ||
             (!contact.email && !contact.phone && !contact.primaryAddressId));
     const [nameOnly, setNameOnly] = useState(
@@ -167,6 +167,13 @@ export function CatalogForm({
                               lastName: data.lastName,
                               locale: data.locale,
                               idempotencyKey: data.idempotencyKey,
+                              ...(related
+                                  ? {
+                                        nameOnly: true,
+                                        relationType: data.relationType,
+                                        function: data.function,
+                                    }
+                                  : {}),
                               ...(contact
                                   ? { version: contact.version }
                                   : { kind: 'person' }),
@@ -179,7 +186,7 @@ export function CatalogForm({
                 );
                 form.submit(
                     contact ? 'patch' : 'post',
-                    nameOnlyMode ? url + '/name-only' : url,
+                    nameOnlyMode && !related ? url + '/name-only' : url,
                     {
                         preserveScroll: true,
                         onSuccess: (page) => {
