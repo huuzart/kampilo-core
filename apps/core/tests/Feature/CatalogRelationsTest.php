@@ -55,16 +55,16 @@ final class CatalogRelationsTest extends TestCase
         [$base, $catalog] = $this->familyCatalog();
         $list = $base.'/contacts?search=Ola&kind=person&status=active';
         $profile = ['kind' => 'person', 'firstName' => 'Ola', 'lastName' => 'Voorbeeld', 'locale' => 'nl'];
-        $response = $this->from($list)->post($catalog.'/name-only', $profile + ['idempotencyKey' => (string) Str::uuid()]);
+        $response = $this->from(url($list))->post(url($catalog.'/name-only'), $profile + ['idempotencyKey' => (string) Str::uuid()]);
         $person = DB::table('contacts')->where('first_name', 'Ola')->sole();
         $detail = $base.'/contacts/'.$person->public_id;
         $response->assertRedirect($detail.'?returnTo='.rawurlencode($list));
         $input = ['nameOnly' => true, 'relationType' => 'sister', 'idempotencyKey' => (string) Str::uuid(), 'firstName' => 'Jo'] + $profile;
         $path = $catalog.'/'.$person->public_id.'/related-contacts';
-        $this->from($detail.'?returnTo='.rawurlencode($list))->post($path, $input)
+        $this->from(url($detail).'?returnTo='.rawurlencode($list))->post(url($path), $input)
             ->assertRedirect($detail.'?section=relations&returnTo='.rawurlencode($list));
         foreach (['/organisations/'.Str::uuid().'/contacts', 'https://other.invalid/', $list.'&unknown=1'] as $unsafe) {
-            $this->from($detail.'?returnTo='.rawurlencode($unsafe))->post($path, $input)
+            $this->from(url($detail).'?returnTo='.rawurlencode($unsafe))->post(url($path), $input)
                 ->assertRedirect($detail.'?section=relations');
         }
     }
