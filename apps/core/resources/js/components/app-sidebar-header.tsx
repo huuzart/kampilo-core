@@ -11,6 +11,7 @@ import {
     AppWorkspaceMenu,
     type AppWorkspace,
 } from '@/components/app-workspace-menu';
+import { NavigationTrail } from '@/components/navigation-trail';
 import { PageHelp } from '@/components/page-help';
 import { OrganisationSections } from '@/components/organisation-sections';
 import type { RegisteredNavigation } from '@/lib/organisation-navigation';
@@ -24,6 +25,7 @@ export function AppSidebarHeader({
     breadcrumbs?: BreadcrumbItem[];
 }) {
     const {
+        component,
         props: { organisation, organisationContext, navigation, appWorkspace },
         url,
     } = usePage<{
@@ -141,6 +143,7 @@ export function AppSidebarHeader({
             ) : (
                 <OrganisationSections />
             )}
+            {component !== 'contacts/catalog-show' && <NavigationTrail />}
         </>
     );
 }

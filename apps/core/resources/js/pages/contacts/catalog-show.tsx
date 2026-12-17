@@ -1,3 +1,4 @@
+import { NavigationTrail } from '@/components/navigation-trail';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { StatusPill } from '@kampilo/ui';
 import { Button } from '@kampilo/ui/components/button';
@@ -299,6 +300,12 @@ export default function CatalogShow({
             key={identity}
             value={{ blocked: rechecking || readRevoked, confirmedRead }}
         >
+            <NavigationTrail contact={rechecking || readRevoked ? undefined : {
+                name: contact.displayName,
+                tab: current === 'overview' ? (editing ? 'Bewerken' : undefined) : tabs.find((entry) => entry.id === current)?.label,
+                returnTo,
+                overview: () => { setEditing(false); select('overview'); },
+            }} />
             <Head
                 title={
                     rechecking || readRevoked

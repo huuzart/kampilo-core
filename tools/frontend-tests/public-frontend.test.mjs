@@ -38,3 +38,57 @@ test('the app grid shows an empty state without links when there are no apps', (
     assert.match(markup, /Je apps verschijnen hier/u);
     assert.doesNotMatch(markup, /<a\b/u);
 });
+
+function trailModule() {
+    const source = readFileSync(new URL('../../apps/core/resources/js/lib/navigation-trail.ts', import.meta.url), 'utf8');
+    const { outputText } = ts.transpileModule(source, {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    });
+    let value;
+    const session = {
+        setItem: (_, data) => { value = data; },
+        getItem: () => value,
+        removeItem: () => { value = undefined; },
+    };
+    const api = {};
+    new Function('exports', 'sessionStorage', 'location', outputText)(api, session, { origin: 'https://example.test' });
+    return { ...api, session };
+}
+
+test('the three latest steps keep earlier links, update list filters and unwind on return', () => {
+    const trail = trailModule();
+    const scope = { user: 'one', organisation: 'north' };
+    const go = (title, path) => trail.visit(scope, [{ title, href: '/organisations/north/' + path }]);
+    go('Apps', 'app-launcher');
+    go('Voorbeeld', 'example');
+    go('Team', 'example/team?date=2027-07-20');
+    go('Team', 'example/team?date=2027-07-21&search=Private');
+    const { visible, older } = trail.visibleTrail(go('Contacten', 'contacts'));
+    assert.deepEqual(visible.map(item => item.title), ['Voorbeeld', 'Team', 'Contacten']);
+    assert.equal(older.length, 1);
+    assert.equal(visible[1].href, '/organisations/north/example/team?date=2027-07-21&search=Private');
+    assert.doesNotMatch(trail.session.getItem(), /Private/);
+    assert.equal(go('Voorbeeld', 'example').length, 2);
+    trail.resetTrail();
+    assert.deepEqual(go('Voorbeeld', 'example').map(item => item.title), ['Voorbeeld']);
+    trail.resetTrail();
+    assert.equal(go('Contacten', 'contacts').length, 1);
+});
+
+test('workspace paths use supplied destinations and never cross accounts or organisations', () => {
+    const trail = trailModule();
+    const scope = { user: 'one', organisation: 'north' };
+    const index = '/organisations/north/example';
+    const home = index + '/projects/p';
+    const team = home + '/team';
+    const menu = { name: 'Voorbeeld', projectIndex: index, project: { id: 'p', name: 'Proefkamp' },
+        projectHome: home, links: [{ label: 'Team', href: team, current: true }], reports: [], configuration: [] };
+    const steps = trail.pageSteps('example/team', team, { appWorkspace: menu }, 'Team');
+    assert.deepEqual(trail.visit(scope, steps).map(item => item.href), [index, home, team]);
+    for (const bad of ['//example.test', '/organisations/south/list', index + '/../../south', index + '/%2e%2e/%2e%2e/south', 'https://example.test', '/organisations/north/\\evil']) {
+        assert.equal(trail.inScope(bad, scope), false);
+    }
+    const contacts = [{ title: 'Contacten', href: '/organisations/north/contacts' }];
+    assert.deepEqual(trail.visit({ ...scope, user: 'two' }, contacts), contacts);
+    assert.equal(trail.visit({ ...scope, organisation: 'south' }, contacts).length, 0);
+});

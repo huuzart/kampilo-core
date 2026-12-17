@@ -1,3 +1,4 @@
+import { resetTrail } from '@/lib/navigation-trail';
 import { Link, router } from '@inertiajs/react';
 import { LogOut, Settings } from 'lucide-react';
 import {
@@ -23,6 +24,7 @@ export function UserMenuContent({ user, onNavigate }: Props) {
     const handleLogout = () => {
         cleanup();
         onNavigate?.();
+        resetTrail();
         router.flushAll();
     };
 
@@ -39,6 +41,7 @@ export function UserMenuContent({ user, onNavigate }: Props) {
                     <Link
                         className="block w-full cursor-pointer"
                         href={edit()}
+                        onStart={resetTrail}
                         prefetch
                         onClick={() => {
                             cleanup();

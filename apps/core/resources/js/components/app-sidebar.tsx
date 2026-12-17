@@ -1,3 +1,4 @@
+import { resetTrail } from '@/lib/navigation-trail';
 import { Link, usePage } from '@inertiajs/react';
 import { ReleaseVersion, type ReleaseMetadata } from '@kampilo/ui';
 import {
@@ -94,6 +95,7 @@ export function AppSidebar() {
                                         : '/organisations'
                                 }
                                 prefetch
+                                onStart={resetTrail}
                             >
                                 <AppLogo />
                             </Link>

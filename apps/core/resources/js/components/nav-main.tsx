@@ -1,3 +1,4 @@
+import { resetTrail } from '@/lib/navigation-trail';
 import { Link } from '@inertiajs/react';
 import {
     SidebarGroup,
@@ -41,6 +42,7 @@ export function NavMain({
                                         : undefined
                                 }
                                 prefetch={prefetch}
+                                onStart={resetTrail}
                                 onClick={() => setOpenMobile(false)}
                             >
                                 {item.icon && <item.icon />}
