@@ -69,9 +69,6 @@ export function CatalogAction({
                         <DialogDescription>{description}</DialogDescription>
                     </DialogHeader>
                     <CatalogFeedback errors={form.errors} />
-                    <p className="text-sm text-muted-foreground">
-                        Deze wijziging vraagt een actuele MFA-controle.
-                    </p>
                     <DialogFooter>
                         <Button
                             type="button"

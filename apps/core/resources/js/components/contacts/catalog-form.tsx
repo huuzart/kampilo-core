@@ -395,10 +395,6 @@ export function CatalogForm({
                     }}
                 />
             )}
-            <p className="text-xs text-muted-foreground">
-                Opslaan vraagt een actuele MFA-controle. Je hoofdadres blijft
-                onderdeel van de contactgegevens.
-            </p>
             <div className="flex flex-wrap gap-3">
                 <Button
                     type="submit"

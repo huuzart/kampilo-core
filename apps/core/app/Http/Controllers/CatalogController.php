@@ -6,6 +6,8 @@ use App\Contacts\CatalogService;
 use App\Contacts\ContactExtensions;
 use App\Contacts\ContactService;
 use App\Http\CatalogFormLocation;
+use App\Models\User;
+use App\Security\PrivilegedMfa;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -106,6 +108,9 @@ final class CatalogController extends Controller
     /** @param array<string,mixed> $props */
     private function respond(Request $request, string $component, array $props): Response
     {
+        if (! $request->is('api/*') && $request->user() instanceof User) {
+            $props['catalogMfaUntil'] = app(PrivilegedMfa::class)->browserExpiry($request, $request->user());
+        }
         $response = $request->is('api/*') ? response()->json($props) : Inertia::render($component, $props)->toResponse($request);
         $response->headers->set('Cache-Control', 'private, no-store');
 

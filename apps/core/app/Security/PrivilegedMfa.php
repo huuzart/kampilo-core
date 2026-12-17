@@ -66,6 +66,17 @@ class PrivilegedMfa
             && $proof['verified_at'] > now()->subMinutes($this->browserMinutes($request))->timestamp;
     }
 
+    /** Display hint only. Each write must still pass requireCurrent. */
+    public function browserExpiry(Request $request, User $user): ?int
+    {
+        if (! $this->verified($request, $user)) {
+            return null;
+        }
+        $proof = $request->session()->get(self::SESSION_KEY);
+
+        return $proof['verified_at'] + 60 * $this->browserMinutes($request);
+    }
+
     private function browserMinutes(Request $request): int
     {
         $origin = config('session.dev_mfa_origin');

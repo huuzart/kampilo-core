@@ -1,8 +1,8 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Button } from '@kampilo/ui/components/button';
 import { Input } from '@kampilo/ui/components/input';
 import { Label } from '@kampilo/ui/components/label';
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { InputHTMLAttributes, ReactNode } from 'react';
 
 export const catalogPanel =
@@ -53,6 +53,31 @@ export function CatalogField({
     );
 }
 
+function useCatalogVerification() {
+    const { component, props } = usePage();
+    const until = typeof props.catalogMfaUntil === 'number' ? props.catalogMfaUntil * 1000 : 0;
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const refresh = () => setNow(Date.now());
+        refresh();
+        const delay = until - Date.now();
+        const timer = delay > 0 ? window.setTimeout(refresh, delay + 100) : undefined;
+        function onFocus() {
+            refresh();
+            // The detail page already refreshes all authorisations on focus.
+            if (component === 'contacts/catalog-index' && Date.now() >= until) {
+                router.reload({ only: ['catalogMfaUntil'] });
+            }
+        }
+        window.addEventListener('focus', onFocus);
+        return () => {
+            window.clearTimeout(timer);
+            window.removeEventListener('focus', onFocus);
+        };
+    }, [until, component]);
+    return { current: until > now, until };
+}
+
 export function CatalogFeedback({
     errors,
     children,
@@ -60,8 +85,21 @@ export function CatalogFeedback({
     errors: Record<string, string>;
     children?: ReactNode;
 }) {
-    const messages = [...new Set(Object.values(errors))];
-    if (messages.length === 0 && !children) return null;
+    const { current, until } = useCatalogVerification();
+    const messages = [...new Set(Object.entries(errors)
+        .filter(([key]) => key !== 'mfa' || !current)
+        .map(([, message]) => message))];
+    if (messages.length === 0 && !children && current) {
+        return (
+            <p role="status" className="text-sm text-muted-foreground">
+                {errors.mfa ? 'MFA bevestigd. Controleer je invoer en sla op.' : (
+                    <>MFA bevestigd tot {new Intl.DateTimeFormat('nl-BE', {
+                        day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
+                    }).format(until)} in deze sessie.</>
+                )}
+            </p>
+        );
+    }
     const conflict =
         Object.keys(errors).some((key) => /version|conflict/i.test(key)) ||
         messages.some((message) =>
@@ -69,14 +107,17 @@ export function CatalogFeedback({
         );
     return (
         <div
-            role="alert"
-            className="space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"
+            role={messages.length ? 'alert' : 'status'}
+            className={messages.length
+                ? 'space-y-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm'
+                : 'rounded-xl border p-4 text-sm'}
         >
             {messages.map((message) => (
                 <p key={message}>{message}</p>
             ))}
-            {errors.mfa && (
+            {!current && (
                 <p>
+                    {!errors.mfa && <span className="block">Bevestig je identiteit voor je opslaat. Je invoer blijft hier staan.</span>}
                     <a
                         href={catalogMfaConfirmationUrl(
                             typeof window === 'undefined'

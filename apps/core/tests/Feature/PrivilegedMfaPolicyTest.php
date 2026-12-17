@@ -21,10 +21,15 @@ final class PrivilegedMfaPolicyTest extends TestCase
         $request = $this->browser(self::DEV_ORIGIN);
 
         $this->assertFalse($mfa->verified($request, $actor));
+        $this->assertNull($mfa->browserExpiry($request, $actor));
         $mfa->record($request, $actor);
+        $until = $mfa->browserExpiry($request, $actor);
+        $this->assertSame($request->session()->get(PrivilegedMfa::SESSION_KEY)['verified_at'] + 86400, $until);
         $this->travel(1439)->minutes();
         $this->assertTrue($mfa->verified($request, $actor));
+        $this->assertSame($until, $mfa->browserExpiry($request, $actor));
         $this->travel(1)->minute();
+        $this->assertNull($mfa->browserExpiry($request, $actor));
         $this->assertFalse($mfa->verified($request, $actor));
     }
 
