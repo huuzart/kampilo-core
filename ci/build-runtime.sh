@@ -5,6 +5,14 @@ set -euo pipefail
 version=8.4.28
 source_sha256=0c8ec360e5dd8154f270b2fd50cd44ecc824e6ee39c85f911312b80d4daecd72
 stage="${RUNNER_TEMP:?}/core-cli"
+if [[ "${1:-}" == patch-test ]]; then
+    # Verified upstream release for runners still shipping the baseline.
+    version=8.4.29
+    source_sha256=f9b561a9990affaf48d0bec376a6b8c15c3324db0eac178b2a90a31bd285db47
+    stage="$RUNNER_TEMP/patch-cli"
+elif [[ $# != 0 ]]; then
+    exit 2
+fi
 mkdir -m 700 "$stage"
 cd "$(mktemp -d "$RUNNER_TEMP/core-build.XXXXXXXX")"
 curl --fail --location --proto '=https' --tlsv1.2 --retry 3 --max-time 180 \
@@ -35,16 +43,21 @@ printf '%s\n' 'This product includes PHP software, freely available from <http:/
     'This product includes the Zend Engine, freely available at http://www.zend.com.' \
     "Source: https://www.php.net/distributions/php-$version.tar.xz" > "$stage/NOTICE"
 ini="$RUNNER_TEMP/core.ini"
+if [[ "${1:-}" == patch-test ]]; then ini="$RUNNER_TEMP/patch.ini"; fi
 cp php.ini-production "$ini"
 printf '\nextension_dir="%s"\nextension=pdo_mysql.so\n' "$stage" >> "$ini"
 export PHPRC="$ini" PHP_INI_SCAN_DIR=
-"$stage/php" -r '
-    if (PHP_VERSION !== "8.4.28" || phpversion("mysqlnd") !== "mysqlnd 8.4.28"
+EXPECTED_PHP="$version" "$stage/php" -r '
+    if (PHP_VERSION !== getenv("EXPECTED_PHP") || phpversion("mysqlnd") !== "mysqlnd ".PHP_VERSION
         || !in_array("mysql", PDO::getAvailableDrivers(), true)
         || !in_array("sqlite", PDO::getAvailableDrivers(), true)) {
         exit(1);
     }
 '
 "$stage/php" -n -r 'exit(extension_loaded("pdo_mysql") ? 1 : 0);'
+if [[ "${1:-}" == patch-test ]]; then
+    printf 'PATCH_PHP=%s\nPATCH_INI=%s\n' "$stage/php" "$ini" >> "$GITHUB_ENV"
+    exit 0
+fi
 printf '%s\n' "$stage" >> "$GITHUB_PATH"
 printf 'PHPRC=%s\nPHP_INI_SCAN_DIR=\n' "$ini" >> "$GITHUB_ENV"

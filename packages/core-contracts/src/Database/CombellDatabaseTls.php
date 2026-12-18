@@ -141,8 +141,7 @@ final class CombellDatabaseTls
     {
         self::assertTarget($app, $origin, $mode, $config);
         $options = self::options($mode, $ca);
-        // This reviewed mysqlnd version refuses missing or failed TLS before
-        // authentication. Review and rerun the wire tests before repinning it.
+        // A nonempty CA makes mysqlnd require TLS before authentication.
         if (! self::supportsRequiredTls()
             || ! is_string($config['password'] ?? null) || $config['password'] === '') {
             throw new RuntimeException('DATABASE_TLS_CONFIGURATION_REQUIRED');
@@ -164,9 +163,18 @@ final class CombellDatabaseTls
         return ['connection' => $pdo, 'principal' => $principal];
     }
 
-    private static function supportsRequiredTls(): bool
+    /** PHP bundles mysqlnd. Stay on the reviewed stable minor and require an exact driver match. */
+    public static function supportsVersions(string $php, mixed $client): bool
     {
-        if (PHP_VERSION !== '8.4.28' || ! extension_loaded('mysqlnd') || ! extension_loaded('openssl')) {
+        return preg_match('/\A8\.4\.(?:0|[1-9][0-9]*)\z/', $php) === 1
+            && version_compare($php, '8.4.28', '>=')
+            && $client === 'mysqlnd '.$php;
+    }
+
+    public static function supportsRequiredTls(): bool
+    {
+        if (! extension_loaded('pdo_mysql') || ! extension_loaded('mysqlnd') || ! extension_loaded('openssl')
+            || ! self::supportsVersions(PHP_VERSION, phpversion('mysqlnd'))) {
             return false;
         }
 
@@ -182,11 +190,22 @@ final class CombellDatabaseTls
         return preg_match('/\bcore SSL\s*(?:=>\s*)?supported\b/', $info) === 1;
     }
 
-    public static function sessionPrincipal(PDO $pdo, string $database, string $user): string
+    public static function assertEncryptedSession(PDO $pdo): void
     {
-        if ($pdo->getAttribute(PDO::ATTR_CLIENT_VERSION) !== 'mysqlnd 8.4.28') {
+        if (! self::supportsVersions(PHP_VERSION, $pdo->getAttribute(PDO::ATTR_CLIENT_VERSION))) {
             throw new RuntimeException('DATABASE_TLS_CONFIGURATION_REQUIRED');
         }
+        // Confirm the negotiated channel before using this session for application data.
+        $status = $pdo->query("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
+        $cipher = $status === false ? false : $status->fetchColumn(1);
+        if (! is_string($cipher) || trim($cipher) === '') {
+            throw new RuntimeException('DATABASE_TLS_ENCRYPTION_REQUIRED');
+        }
+    }
+
+    public static function sessionPrincipal(PDO $pdo, string $database, string $user): string
+    {
+        self::assertEncryptedSession($pdo);
         $statement = $pdo->query('SELECT DATABASE(), CURRENT_USER(), USER()');
         $row = $statement === false ? false : $statement->fetch(PDO::FETCH_NUM);
         if (! is_array($row) || ($row[0] ?? null) !== $database

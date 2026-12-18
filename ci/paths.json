@@ -452,6 +452,7 @@
   "apps/core/tests/Support/ControlledTenantOwnerFixture.php",
   "apps/core/tests/Support/SignedFixture.php",
   "apps/core/tests/TestCase.php",
+  "apps/core/tests/Unit/CombellTlsPatchTest.php",
   "apps/core/tests/Unit/ProjectAppCrewTest.php",
   "apps/core/tests/Unit/RichTextDocumentTest.php",
   "apps/core/tsconfig.json",

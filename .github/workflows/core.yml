@@ -1,7 +1,7 @@
 name: Kampilo Core
 on:
   push:
-    branches: [main, 'codex/proviand-workspace-menu', 'codex/crew']
+    branches: [main, 'codex/proviand-workspace-menu', 'codex/crew', 'codex/php84-patch-compatibility']
   pull_request:
     branches: [main]
 
@@ -38,8 +38,16 @@ jobs:
       - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
         with:
           php-version: '8.4'
+          extensions: pdo_mysql, openssl, mbstring, dom, xml
           coverage: none
           tools: composer:2.10.1, pint:1.32.2, phpstan:2.2.16
+      - name: Select a recent stable 8.4 patch for the extra database tests
+        run: |
+          if php -r 'exit(preg_match("/^8\\.4\\.[0-9]+$/D", PHP_VERSION) && PHP_VERSION_ID >= 80429 && phpversion("mysqlnd") === "mysqlnd ".PHP_VERSION ? 0 : 1);'; then
+            echo "PATCH_PHP=$(readlink -f "$(command -v php)")" >> "$GITHUB_ENV"
+          else
+            bash ci/build-runtime.sh patch-test
+          fi
       - name: Check offline and corrupted downloads
         run: node --test ci/runtime.test.mjs
       - name: Use the verified Core CLI

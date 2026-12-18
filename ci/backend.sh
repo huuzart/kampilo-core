@@ -37,6 +37,15 @@ for ($attempt = 0; $attempt < 60; ++$attempt) {
 }
 exit(1);'
 php artisan route:list --except-vendor > "$RUNNER_TEMP/routes.txt"
+if [[ "$1" == core ]]; then
+    (
+        unset PHPRC PHP_INI_SCAN_DIR
+        if [[ -n "${PATCH_INI:-}" ]]; then export PHPRC="$PATCH_INI" PHP_INI_SCAN_DIR=; fi
+        "${PATCH_PHP:?}" -v
+        "$PATCH_PHP" -r 'exit(PHP_VERSION_ID >= 80429 ? 0 : 1);'
+        "$PATCH_PHP" vendor/bin/phpunit -c phpunit.xml tests/Unit/CombellTlsPatchTest.php --fail-on-skipped
+    )
+fi
 for spec in "$@"; do
     suite=phpunit.xml
     if [[ "$spec" != core ]]; then
