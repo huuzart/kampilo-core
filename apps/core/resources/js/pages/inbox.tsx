@@ -1,3 +1,4 @@
+import { ModulePages } from '@kampilo/ui/components/module-overview';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { EmptyState, SectionHeading, StatusPill } from '@kampilo/ui';
 import { Button } from '@kampilo/ui/components/button';
@@ -136,7 +137,7 @@ export default function Inbox({
     return (
         <>
             <Head title={`Meldingen · ${organisation.name}`} />
-            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 sm:p-8">
+            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-3 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <SectionHeading
                         eyebrow={organisation.name}
@@ -246,16 +247,20 @@ export default function Inbox({
                         </p>
                     </EmptyState>
                 ) : (
-                    <ul className="space-y-3" aria-label="Meldingen">
-                        {items.map((item) => (
-                            <InboxRow
-                                key={item.id}
-                                item={item}
-                                base={base}
-                                archived={state === 'archived'}
-                            />
-                        ))}
-                    </ul>
+                    <ModulePages label="Meldingen" items={items} size={4} key={JSON.stringify([state, nextCursor])}>
+                        {(pageRows) => (
+                            <ul className="space-y-3" aria-label="Meldingen">
+                                {pageRows.map((item) => (
+                                    <InboxRow
+                                        key={item.id}
+                                        item={item}
+                                        base={base}
+                                        archived={state === 'archived'}
+                                    />
+                                ))}
+                            </ul>
+                        )}
+                    </ModulePages>
                 )}
                 {nextCursor && (
                     <div>

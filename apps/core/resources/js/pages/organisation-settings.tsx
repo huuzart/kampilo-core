@@ -1,3 +1,5 @@
+import { ModuleList } from '@kampilo/ui/components/module-overview';
+import { Settings2 as ListIcon, Clock3 as AttentionIcon, CircleCheck as ReadyIcon } from 'lucide-react';
 import { Head, Link } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { SectionHeading, StatusPill } from '@kampilo/ui';
@@ -71,7 +73,7 @@ export default function OrganisationSettings({
         return (
             <>
                 <Head title={`Persoonsrelaties · ${organisation.name}`} />
-                <main className="mx-auto grid w-full max-w-3xl gap-5 p-4 sm:p-8">
+                <main className="mx-auto grid w-full max-w-3xl gap-4 p-3 sm:p-5">
                     <SectionHeading eyebrow="Basislijsten" title="Persoonsrelaties">
                         In Connect kies je op de eerste fiche welke rol de andere persoon heeft.
                         De tweede fiche toont automatisch de tegenrol.
@@ -125,7 +127,7 @@ export default function OrganisationSettings({
     return (
         <>
             <Head title={`Instellingen · ${organisation.name}`} />
-            <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 sm:p-8">
+            <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-3 sm:p-5">
                 <SectionHeading
                     eyebrow={organisation.name}
                     title="Instellingen"
@@ -164,66 +166,74 @@ export default function OrganisationSettings({
                         </p>
                     </div>
                 ) : (
-                    <div className="grid gap-4 lg:grid-cols-2">
-                        {visible.map((card) => {
-                            const Icon = icons[card.icon] ?? Blocks;
-                            return (
-                                <Card key={card.id} className="min-w-0">
-                                    <CardHeader>
-                                        <div className="flex items-start gap-3">
-                                            <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-primary-text">
-                                                <Icon
-                                                    className="size-6"
-                                                    aria-hidden="true"
-                                                />
-                                            </div>
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                                    <CardTitle className="text-lg break-words">
-                                                        {card.title}
-                                                    </CardTitle>
-                                                    <StatusPill>
-                                                        {card.status ===
-                                                        'available'
-                                                            ? 'Beschikbaar'
-                                                            : 'OPEN'}
-                                                    </StatusPill>
+                    <ModuleList key={JSON.stringify([search])} items={visible}
+                        label="Instellingen · op deze pagina"
+                        all={{ name: 'Onderdelen', icon: ListIcon }}
+                        attention={{ name: 'Open', icon: AttentionIcon, matches: (r) => r.status === 'open' }}
+                        ready={{ name: 'Beschikbaar', icon: ReadyIcon, matches: (r) => r.status === 'available' }}>
+                        {(pageRows) => (
+                            <div className="grid gap-4 lg:grid-cols-2">
+                                {pageRows.map((card) => {
+                                    const Icon = icons[card.icon] ?? Blocks;
+                                    return (
+                                        <Card key={card.id} className="min-w-0">
+                                            <CardHeader>
+                                                <div className="flex items-start gap-3">
+                                                    <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-primary-text">
+                                                        <Icon
+                                                            className="size-6"
+                                                            aria-hidden="true"
+                                                        />
+                                                    </div>
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                                            <CardTitle className="text-lg break-words">
+                                                                {card.title}
+                                                            </CardTitle>
+                                                            <StatusPill>
+                                                                {card.status ===
+                                                                'available'
+                                                                    ? 'Beschikbaar'
+                                                                    : 'OPEN'}
+                                                            </StatusPill>
+                                                        </div>
+                                                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                                                            {card.description}
+                                                        </p>
+                                                    </div>
                                                 </div>
-                                                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                                                    {card.description}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent>
-                                        {card.actions.length === 0 ? (
-                                            <p className="text-sm text-muted-foreground">
-                                                Dit onderdeel is zichtbaar als
-                                                ontwerprichting en is nog niet
-                                                beschikbaar.
-                                            </p>
-                                        ) : (
-                                            <div className="flex flex-wrap gap-2">
-                                                {card.actions.map((action) => (
-                                                    <Button
-                                                        key={action.href}
-                                                        variant="outline"
-                                                        asChild
-                                                    >
-                                                        <Link
-                                                            href={action.href}
-                                                        >
-                                                            {action.label}
-                                                        </Link>
-                                                    </Button>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </CardContent>
-                                </Card>
-                            );
-                        })}
-                    </div>
+                                            </CardHeader>
+                                            <CardContent>
+                                                {card.actions.length === 0 ? (
+                                                    <p className="text-sm text-muted-foreground">
+                                                        Dit onderdeel is zichtbaar als
+                                                        ontwerprichting en is nog niet
+                                                        beschikbaar.
+                                                    </p>
+                                                ) : (
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {card.actions.map((action) => (
+                                                            <Button
+                                                                key={action.href}
+                                                                variant="outline"
+                                                                asChild
+                                                            >
+                                                                <Link
+                                                                    href={action.href}
+                                                                >
+                                                                    {action.label}
+                                                                </Link>
+                                                            </Button>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </CardContent>
+                                        </Card>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </ModuleList>
                 )}
             </main>
         </>

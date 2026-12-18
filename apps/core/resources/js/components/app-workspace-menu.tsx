@@ -103,14 +103,14 @@ export function AppWorkspaceMenu({ menu }: { menu: AppWorkspace }) {
     );
 
     return (
-        <div className="grid gap-2 border-b border-border bg-card px-4 py-3 sm:px-6">
+        <div className="grid gap-1 border-b border-border bg-card px-3 py-1.5 sm:px-5">
             {menu.project && (
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-border pb-2">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border pb-1">
                     <nav
                         aria-label="Project wisselen"
                         className="flex flex-wrap items-center gap-x-2"
                     >
-                        <p className="max-w-full px-1 py-3 text-sm break-words">
+                        <p className="max-w-full px-1 py-1 text-sm break-words">
                             <span className="text-muted-foreground">
                                 Project{' '}
                             </span>

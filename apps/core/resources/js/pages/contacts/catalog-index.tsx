@@ -1,3 +1,5 @@
+import { ModuleList } from '@kampilo/ui/components/module-overview';
+import { ContactRound as ListIcon, MapPinned as AttentionIcon, Contact as ReadyIcon } from 'lucide-react';
 import { Head, Link, router, useRemember } from '@inertiajs/react';
 import { EmptyState, SectionHeading, StatusPill } from '@kampilo/ui';
 import { Button } from '@kampilo/ui/components/button';
@@ -81,7 +83,7 @@ export default function CatalogIndex({
     return (
         <>
             <Head title={`Connect · ${organisation.name}`} />
-            <div className="mx-auto w-full max-w-6xl space-y-7 p-4 sm:p-8">
+            <div className="mx-auto w-full max-w-6xl space-y-4 p-3 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-5">
                     <SectionHeading
                         eyebrow={`Connect · ${organisation.name}`}
@@ -223,96 +225,104 @@ export default function CatalogIndex({
                         terugvinden.
                     </EmptyState>
                 ) : (
-                    <ul className="space-y-3">
-                        {contacts.data.map((result) => {
-                            const isAddress = result.resultType === 'address';
-                            const owner = isAddress
-                                ? result.ownerContact
-                                : result;
-                            const Icon = isAddress
-                                ? MapPin
-                                : owner.kind === 'person'
-                                  ? UserRound
-                                  : Building2;
-                            const href = `${base}/${owner.id}?returnTo=${encodeURIComponent(returnTo)}${isAddress ? `&section=addresses&address=${encodeURIComponent(result.id)}#addresses` : ''}`;
-                            return (
-                                <li
-                                    key={`${result.resultType}:${result.id}`}
-                                    className={`${catalogPanel} flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center`}
-                                >
-                                    <div className="flex min-w-0 flex-1 items-start gap-4">
-                                        <div className="shrink-0 rounded-xl bg-accent p-3 text-primary">
-                                            <Icon
-                                                className="size-5"
-                                                aria-hidden="true"
-                                            />
-                                        </div>
-                                        <div className="min-w-0 space-y-1">
-                                            <Link
-                                                href={href}
-                                                className="text-base font-semibold break-words text-primary-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                            >
-                                                {isAddress
-                                                    ? result.label
-                                                    : result.displayName}
-                                            </Link>
-                                            <p className="text-sm text-muted-foreground">
-                                                {isAddress
-                                                    ? `Adres · ${purposeLabels[result.purpose]} · ${owner.displayName}`
-                                                    : kindLabels[result.kind]}
-                                            </p>
-                                            {isAddress ? (
-                                                <p className="text-sm break-words text-muted-foreground">
-                                                    {addressLines(result).join(
-                                                        ', ',
-                                                    )}
-                                                </p>
-                                            ) : (
-                                                <>
-                                                    <p className="text-sm break-words text-muted-foreground">
-                                                        {[
-                                                            result.email,
-                                                            result.phone,
-                                                        ]
-                                                            .filter(Boolean)
-                                                            .join(' · ') ||
-                                                            'Nog geen e-mail of telefoon'}
+                    <ModuleList key={JSON.stringify([returnQuery, contacts.nextCursor])} items={contacts.data}
+                        label="Contacten · op deze pagina"
+                        all={{ name: 'Resultaten', icon: ListIcon }}
+                        attention={{ name: 'Adressen', icon: AttentionIcon, matches: (r) => r.resultType === 'address' }}
+                        ready={{ name: 'Contacten', icon: ReadyIcon, matches: (r) => r.resultType !== 'address' }}>
+                        {(pageRows) => (
+                            <ul className="space-y-3">
+                                {pageRows.map((result) => {
+                                    const isAddress = result.resultType === 'address';
+                                    const owner = isAddress
+                                        ? result.ownerContact
+                                        : result;
+                                    const Icon = isAddress
+                                        ? MapPin
+                                        : owner.kind === 'person'
+                                          ? UserRound
+                                          : Building2;
+                                    const href = `${base}/${owner.id}?returnTo=${encodeURIComponent(returnTo)}${isAddress ? `&section=addresses&address=${encodeURIComponent(result.id)}#addresses` : ''}`;
+                                    return (
+                                        <li
+                                            key={`${result.resultType}:${result.id}`}
+                                            className={`${catalogPanel} flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center`}
+                                        >
+                                            <div className="flex min-w-0 flex-1 items-start gap-4">
+                                                <div className="shrink-0 rounded-xl bg-accent p-3 text-primary">
+                                                    <Icon
+                                                        className="size-5"
+                                                        aria-hidden="true"
+                                                    />
+                                                </div>
+                                                <div className="min-w-0 space-y-1">
+                                                    <Link
+                                                        href={href}
+                                                        className="text-base font-semibold break-words text-primary-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                                    >
+                                                        {isAddress
+                                                            ? result.label
+                                                            : result.displayName}
+                                                    </Link>
+                                                    <p className="text-sm text-muted-foreground">
+                                                        {isAddress
+                                                            ? `Adres · ${purposeLabels[result.purpose]} · ${owner.displayName}`
+                                                            : kindLabels[result.kind]}
                                                     </p>
-                                                    {result.archivedAt && (
-                                                        <StatusPill tone="neutral">
-                                                            Gearchiveerd
-                                                        </StatusPill>
-                                                    )}
-                                                    {result.kind === 'person' &&
-                                                        !result.profileComplete && (
-                                                            <p className="text-xs text-muted-foreground">
-                                                                Contactgegevens
-                                                                nog aanvullen
+                                                    {isAddress ? (
+                                                        <p className="text-sm break-words text-muted-foreground">
+                                                            {addressLines(result).join(
+                                                                ', ',
+                                                            )}
+                                                        </p>
+                                                    ) : (
+                                                        <>
+                                                            <p className="text-sm break-words text-muted-foreground">
+                                                                {[
+                                                                    result.email,
+                                                                    result.phone,
+                                                                ]
+                                                                    .filter(Boolean)
+                                                                    .join(' · ') ||
+                                                                    'Nog geen e-mail of telefoon'}
                                                             </p>
-                                                        )}
-                                                </>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <Button
-                                        asChild
-                                        variant="ghost"
-                                        className="min-h-11"
-                                    >
-                                        <Link href={href}>
-                                            {isAddress
-                                                ? 'Adres bekijken'
-                                                : 'Fiche openen'}
-                                            <ArrowRight
-                                                className="size-4"
-                                                aria-hidden="true"
-                                            />
-                                        </Link>
-                                    </Button>
-                                </li>
-                            );
-                        })}
-                    </ul>
+                                                            {result.archivedAt && (
+                                                                <StatusPill tone="neutral">
+                                                                    Gearchiveerd
+                                                                </StatusPill>
+                                                            )}
+                                                            {result.kind === 'person' &&
+                                                                !result.profileComplete && (
+                                                                    <p className="text-xs text-muted-foreground">
+                                                                        Contactgegevens
+                                                                        nog aanvullen
+                                                                    </p>
+                                                                )}
+                                                        </>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <Button
+                                                asChild
+                                                variant="ghost"
+                                                className="min-h-11"
+                                            >
+                                                <Link href={href}>
+                                                    {isAddress
+                                                        ? 'Adres bekijken'
+                                                        : 'Fiche openen'}
+                                                    <ArrowRight
+                                                        className="size-4"
+                                                        aria-hidden="true"
+                                                    />
+                                                </Link>
+                                            </Button>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </ModuleList>
                 )}
                 <div className="flex flex-wrap justify-between gap-3">
                     {currentCursor && (

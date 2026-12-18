@@ -1,3 +1,5 @@
+import { ModuleList } from '@kampilo/ui/components/module-overview';
+import { UsersRound as ListIcon, Mail as AttentionIcon, UserRoundCheck as ReadyIcon } from 'lucide-react';
 import { Link, router, useForm } from '@inertiajs/react';
 import { EmptyState } from '@kampilo/ui';
 import { Button } from '@kampilo/ui/components/button';
@@ -290,59 +292,67 @@ export default function Employees({
                     nodig een eerste gebruiker uit.
                 </EmptyState>
             ) : (
-                <ul className="space-y-3">
-                    {employees.data.map((employee) => (
-                        <li
-                            key={employee.id}
-                            className="rounded-xl border border-border bg-card p-5 shadow-sm"
-                        >
-                            <div className="flex flex-wrap items-start justify-between gap-4">
-                                <div className="flex min-w-0 gap-3">
-                                    <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-primary-text">
-                                        <Users
-                                            className="size-5"
-                                            aria-hidden="true"
-                                        />
-                                    </span>
-                                    <div className="min-w-0">
-                                        <Link
-                                            href={`${base}/${employee.id}`}
-                                            className="font-semibold break-words text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                                        >
-                                            {employee.firstName}{' '}
-                                            {employee.lastName}
-                                        </Link>
-                                        <p className="mt-1 text-sm break-all text-muted-foreground">
-                                            {employee.email}
+                <ModuleList key={JSON.stringify([filters.search, filters.status, employees.nextCursor])} items={employees.data}
+                    label="Gebruikers · op deze pagina"
+                    all={{ name: 'Gebruikers', icon: ListIcon }}
+                    attention={{ name: 'Uitgenodigd', icon: AttentionIcon, matches: (r) => r.status === 'invited' }}
+                    ready={{ name: 'Actief', icon: ReadyIcon, matches: (r) => r.status === 'active' }}>
+                    {(pageRows) => (
+                        <ul className="space-y-3">
+                            {pageRows.map((employee) => (
+                                <li
+                                    key={employee.id}
+                                    className="rounded-xl border border-border bg-card p-5 shadow-sm"
+                                >
+                                    <div className="flex flex-wrap items-start justify-between gap-4">
+                                        <div className="flex min-w-0 gap-3">
+                                            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-subtle text-primary-text">
+                                                <Users
+                                                    className="size-5"
+                                                    aria-hidden="true"
+                                                />
+                                            </span>
+                                            <div className="min-w-0">
+                                                <Link
+                                                    href={`${base}/${employee.id}`}
+                                                    className="font-semibold break-words text-foreground underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                                >
+                                                    {employee.firstName}{' '}
+                                                    {employee.lastName}
+                                                </Link>
+                                                <p className="mt-1 text-sm break-all text-muted-foreground">
+                                                    {employee.email}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <Status status={employee.status} />
+                                    </div>
+                                    <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                                        <p className="text-muted-foreground">
+                                            Groepen:{' '}
+                                            <span className="text-foreground">
+                                                {employee.groups
+                                                    .map((group) => group.name)
+                                                    .join(', ') || 'Nog geen groepen'}
+                                            </span>
+                                        </p>
+                                        <p className="text-muted-foreground">
+                                            Laatste login:{' '}
+                                            <span className="text-foreground">
+                                                {date(employee.lastLoginAt)}
+                                            </span>
                                         </p>
                                     </div>
-                                </div>
-                                <Status status={employee.status} />
-                            </div>
-                            <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                                <p className="text-muted-foreground">
-                                    Groepen:{' '}
-                                    <span className="text-foreground">
-                                        {employee.groups
-                                            .map((group) => group.name)
-                                            .join(', ') || 'Nog geen groepen'}
-                                    </span>
-                                </p>
-                                <p className="text-muted-foreground">
-                                    Laatste login:{' '}
-                                    <span className="text-foreground">
-                                        {date(employee.lastLoginAt)}
-                                    </span>
-                                </p>
-                            </div>
-                        </li>
-                    ))}
-                </ul>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </ModuleList>
             )}
             {employees.nextCursor && (
                 <Button asChild variant="outline" className="min-h-11">
                     <Link
-                        href={`${base}?${new URLSearchParams({ cursor: employees.nextCursor, search, status })}`}
+                        href={`${base}?${new URLSearchParams({ cursor: employees.nextCursor, search: filters.search ?? '', status: filters.status ?? '' })}`}
                         preserveState
                     >
                         Volgende gebruikers

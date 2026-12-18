@@ -39,15 +39,15 @@ export function SectionHeading({
     children?: ReactNode;
 }) {
     return (
-        <header className="space-y-3">
+        <header className="min-w-0 space-y-1.5">
             <p className="text-xs font-semibold tracking-widest text-primary-text uppercase">
                 {eyebrow}
             </p>
-            <h1 className="break-words text-[2rem] leading-tight font-extrabold tracking-tight sm:text-4xl">
+            <h1 className="break-words text-2xl leading-tight font-extrabold tracking-tight sm:text-3xl">
                 {title}
             </h1>
             {children && (
-                <div className="max-w-2xl text-base leading-relaxed text-muted-foreground">
+                <div className="max-w-2xl text-sm leading-normal text-muted-foreground sm:text-base">
                     {children}
                 </div>
             )}

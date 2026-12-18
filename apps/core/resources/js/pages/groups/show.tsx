@@ -1,3 +1,4 @@
+import { ModulePages } from '@kampilo/ui/components/module-overview';
 import { Link, useForm } from '@inertiajs/react';
 import { EmptyState, StatusPill } from '@kampilo/ui';
 import type { RichTextValue } from '@kampilo/ui';
@@ -224,42 +225,46 @@ export function Members({
                     Deze groep heeft nog geen gebruikers.
                 </p>
             ) : (
-                <ul className="space-y-3">
-                    {members.map((member) => (
-                        <li
-                            key={member.id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/50 p-3"
-                        >
-                            <Link
-                                href={`/organisations/${organisationId}/employees/${member.id}`}
-                                className="font-medium underline-offset-4 hover:underline"
-                            >
-                                {member.firstName} {member.lastName}
-                            </Link>
-                            <div className="flex flex-wrap items-center gap-3">
-                                <Status status={member.status} />
-                                {canViewRights && (
+                <ModulePages label="Gebruikers in de groep" items={members} size={6} key={group.id}>
+                    {(pageRows) => (
+                        <ul className="space-y-3">
+                            {pageRows.map((member) => (
+                                <li
+                                    key={member.id}
+                                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/50 p-3"
+                                >
                                     <Link
-                                        href={`/organisations/${organisationId}/employees/${member.id}#rights`}
-                                        className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                        aria-label={`Effectieve rechten van ${member.firstName} ${member.lastName}`}
+                                        href={`/organisations/${organisationId}/employees/${member.id}`}
+                                        className="font-medium underline-offset-4 hover:underline"
                                     >
-                                        Effectieve rechten
+                                        {member.firstName} {member.lastName}
                                     </Link>
-                                )}
-                            </div>
-                            {member.groups.length > 1 && (
-                                <p className="basis-full text-sm text-muted-foreground">
-                                    Ook lid van:{' '}
-                                    {member.groups
-                                        .filter((item) => item.id !== group.id)
-                                        .map((item) => item.name)
-                                        .join(', ')}
-                                </p>
-                            )}
-                        </li>
-                    ))}
-                </ul>
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <Status status={member.status} />
+                                        {canViewRights && (
+                                            <Link
+                                                href={`/organisations/${organisationId}/employees/${member.id}#rights`}
+                                                className="inline-flex min-h-11 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                                                aria-label={`Effectieve rechten van ${member.firstName} ${member.lastName}`}
+                                            >
+                                                Effectieve rechten
+                                            </Link>
+                                        )}
+                                    </div>
+                                    {member.groups.length > 1 && (
+                                        <p className="basis-full text-sm text-muted-foreground">
+                                            Ook lid van:{' '}
+                                            {member.groups
+                                                .filter((item) => item.id !== group.id)
+                                                .map((item) => item.name)
+                                                .join(', ')}
+                                        </p>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </ModulePages>
             )}
             {can && !group.isProtected && (
                 <>

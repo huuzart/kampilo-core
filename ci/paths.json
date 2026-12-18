@@ -531,6 +531,7 @@
   "packages/ui/src/components/input-otp.tsx",
   "packages/ui/src/components/input.tsx",
   "packages/ui/src/components/label.tsx",
+  "packages/ui/src/components/module-overview.tsx",
   "packages/ui/src/components/multiline-field.tsx",
   "packages/ui/src/components/navigation-menu.tsx",
   "packages/ui/src/components/placeholder-pattern.tsx",

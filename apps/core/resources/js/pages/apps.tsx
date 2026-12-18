@@ -1,3 +1,5 @@
+import { ModuleList } from '@kampilo/ui/components/module-overview';
+import { LayoutGrid as ListIcon, CirclePause as AttentionIcon, CircleCheck as ReadyIcon } from 'lucide-react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { EmptyState, SectionHeading, StatusPill } from '@kampilo/ui';
@@ -294,7 +296,7 @@ export default function Apps({
     return (
         <>
             <Head title={`Apps · ${organisation.name}`} />
-            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 sm:p-8">
+            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-3 sm:p-5">
                 <SectionHeading eyebrow={organisation.name} title="Apps">
                     Bekijk de aanwezige software, gebruiksrechten en activering
                     voor deze organisatie. Appcode en upgrades worden via een
@@ -315,17 +317,26 @@ export default function Apps({
                         </Link>
                     </EmptyState>
                 ) : (
-                    <div className="grid gap-4 lg:grid-cols-2">
-                        {apps.map((app) => (
-                            <AppCard
-                                key={app.id}
-                                app={app}
-                                organisationId={organisation.id}
-                                canManage={canManage}
-                                canManageRights={canManageRights}
-                            />
-                        ))}
-                    </div>
+                    <ModuleList key={JSON.stringify([organisation.id])} items={apps}
+                        label="Apps · op deze pagina"
+                        search={{ placeholder: 'Zoek een app', text: (r) => r.name }}
+                        all={{ name: 'Apps', icon: ListIcon }}
+                        attention={{ name: 'Uitgeschakeld', icon: AttentionIcon, matches: (r) => !r.enabled }}
+                        ready={{ name: 'Actief', icon: ReadyIcon, matches: (r) => r.enabled }}>
+                        {(pageRows) => (
+                            <div className="grid gap-4 lg:grid-cols-2">
+                                {pageRows.map((app) => (
+                                    <AppCard
+                                        key={app.id}
+                                        app={app}
+                                        organisationId={organisation.id}
+                                        canManage={canManage}
+                                        canManageRights={canManageRights}
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </ModuleList>
                 )}
             </div>
         </>

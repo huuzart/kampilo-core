@@ -18,7 +18,7 @@ export default function AppLauncher({
     return (
         <>
             <Head title={'Apps · ' + organisation.name} />
-            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 p-4 sm:p-8">
+            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-3 sm:p-5">
                 <SectionHeading eyebrow={organisation.name} title="Apps">
                     Alles wat je binnen deze organisatie mag gebruiken, op één
                     plek.

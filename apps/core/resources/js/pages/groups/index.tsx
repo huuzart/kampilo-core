@@ -1,3 +1,5 @@
+import { ModuleList } from '@kampilo/ui/components/module-overview';
+import { UsersRound as ListIcon, UserRoundMinus as AttentionIcon, UserRoundCheck as ReadyIcon } from 'lucide-react';
 import { Link, useForm } from '@inertiajs/react';
 import { EmptyState, StatusPill } from '@kampilo/ui';
 import type { RichTextValue } from '@kampilo/ui';
@@ -190,60 +192,68 @@ export default function Groups({
                     om passende rechten toe te kennen.
                 </EmptyState>
             ) : (
-                <ul className="grid gap-4 sm:grid-cols-2">
-                    {visibleGroups.map((group) => (
-                        <li key={group.id} className={panel}>
-                            <div className="flex flex-wrap items-start justify-between gap-3">
-                                <Link
-                                    href={`${base}/${group.id}`}
-                                    className="text-lg font-semibold break-words underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                                >
-                                    {group.name}
-                                </Link>
-                                {group.isProtected && (
-                                    <StatusPill>
-                                        <ShieldCheck
-                                            className="mr-1 inline size-3"
-                                            aria-hidden="true"
-                                        />
-                                        Beschermd
-                                    </StatusPill>
-                                )}
-                            </div>
-                            <p className="text-sm text-muted-foreground">
-                                {group.description ||
-                                    'Een groep voor gedeelde toegang binnen je organisatie.'}
-                            </p>
-                            <div className="flex flex-wrap justify-between gap-2 text-sm">
-                                <span>
-                                    {group.membersCount}{' '}
-                                    {group.membersCount === 1
-                                        ? 'gebruiker met account'
-                                        : 'gebruikers met account'}
-                                </span>
-                                <span className="text-muted-foreground">
-                                    {group.isProtected
-                                        ? 'Systeemgroep'
-                                        : 'Eigen groep'}
-                                </span>
-                            </div>
-                            <Button
-                                asChild
-                                variant="outline"
-                                className="min-h-11 w-full"
-                            >
-                                <Link
-                                    href={`${base}/${group.id}#rights`}
-                                    aria-label={`${group.isProtected ? 'Rechten bekijken' : 'Rechten instellen'} voor ${group.name}`}
-                                >
-                                    {group.isProtected
-                                        ? 'Rechten bekijken'
-                                        : 'Rechten instellen'}
-                                </Link>
-                            </Button>
-                        </li>
-                    ))}
-                </ul>
+                <ModuleList key={JSON.stringify([search])} items={visibleGroups}
+                    label="Groepen · op deze pagina"
+                    all={{ name: 'Groepen', icon: ListIcon }}
+                    attention={{ name: 'Leeg', icon: AttentionIcon, matches: (r) => r.membersCount === 0 }}
+                    ready={{ name: 'Met leden', icon: ReadyIcon, matches: (r) => r.membersCount > 0 }}>
+                    {(pageRows) => (
+                        <ul className="grid gap-4 sm:grid-cols-2">
+                            {pageRows.map((group) => (
+                                <li key={group.id} className={panel}>
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                        <Link
+                                            href={`${base}/${group.id}`}
+                                            className="text-lg font-semibold break-words underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                        >
+                                            {group.name}
+                                        </Link>
+                                        {group.isProtected && (
+                                            <StatusPill>
+                                                <ShieldCheck
+                                                    className="mr-1 inline size-3"
+                                                    aria-hidden="true"
+                                                />
+                                                Beschermd
+                                            </StatusPill>
+                                        )}
+                                    </div>
+                                    <p className="text-sm text-muted-foreground">
+                                        {group.description ||
+                                            'Een groep voor gedeelde toegang binnen je organisatie.'}
+                                    </p>
+                                    <div className="flex flex-wrap justify-between gap-2 text-sm">
+                                        <span>
+                                            {group.membersCount}{' '}
+                                            {group.membersCount === 1
+                                                ? 'gebruiker met account'
+                                                : 'gebruikers met account'}
+                                        </span>
+                                        <span className="text-muted-foreground">
+                                            {group.isProtected
+                                                ? 'Systeemgroep'
+                                                : 'Eigen groep'}
+                                        </span>
+                                    </div>
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        className="min-h-11 w-full"
+                                    >
+                                        <Link
+                                            href={`${base}/${group.id}#rights`}
+                                            aria-label={`${group.isProtected ? 'Rechten bekijken' : 'Rechten instellen'} voor ${group.name}`}
+                                        >
+                                            {group.isProtected
+                                                ? 'Rechten bekijken'
+                                                : 'Rechten instellen'}
+                                        </Link>
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </ModuleList>
             )}
         </AccessShell>
     );

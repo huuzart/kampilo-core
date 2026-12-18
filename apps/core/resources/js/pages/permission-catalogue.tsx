@@ -1,3 +1,4 @@
+import { ModulePages } from '@kampilo/ui/components/module-overview';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { EmptyState, SectionHeading, StatusPill } from '@kampilo/ui';
 import { Button } from '@kampilo/ui/components/button';
@@ -215,7 +216,7 @@ export default function PermissionCatalogue({
     return (
         <>
             <Head title={'Rechtencatalogus · ' + organisation.name} />
-            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-7 p-4 sm:p-8">
+            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-3 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <SectionHeading
                         eyebrow={organisation.name}
@@ -376,11 +377,14 @@ export default function PermissionCatalogue({
                         hun functies in deze Core-rechtenmodule.
                     </EmptyState>
                 ) : (
-                    <PermissionCards
-                        organisationId={organisation.id}
-                        permissions={permissions.data}
-                        showGroups={groupAssignmentsVisible}
-                    />
+                    <ModulePages items={permissions.data} label="Rechten op deze pagina" size={4}
+                        key={JSON.stringify([filters, permissions.nextCursor])}>
+                        {(rows) => <PermissionCards
+                            organisationId={organisation.id}
+                            permissions={rows}
+                            showGroups={groupAssignmentsVisible}
+                        />}
+                    </ModulePages>
                 )}
                 <nav
                     aria-label="Pagina's van het rechtenoverzicht"

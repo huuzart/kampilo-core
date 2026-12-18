@@ -1,3 +1,5 @@
+import { ModuleList } from '@kampilo/ui/components/module-overview';
+import { Mail as ListIcon, Clock3 as AttentionIcon, CheckCheck as ReadyIcon } from 'lucide-react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { EmptyState, SectionHeading, StatusPill } from '@kampilo/ui';
 import { Button } from '@kampilo/ui/components/button';
@@ -368,7 +370,7 @@ export default function Invitations({
     return (
         <>
             <Head title={`Uitnodigingen · ${organisation.name}`} />
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-4 sm:p-8">
+            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-3 sm:p-5">
                 <div>
                     <Button asChild variant="ghost">
                         <Link href={base}>
@@ -441,16 +443,25 @@ export default function Invitations({
                             </p>
                         </EmptyState>
                     ) : (
-                        <ul className="space-y-3">
-                            {invitations.data.map((invitation) => (
-                                <InvitationRow
-                                    key={invitation.id}
-                                    invitation={invitation}
-                                    organisationId={organisation.id}
-                                    canIssue={canIssue}
-                                />
-                            ))}
-                        </ul>
+                        <ModuleList key={JSON.stringify([invitations.nextCursor])} items={invitations.data}
+                            label="Uitnodigingen · op deze pagina"
+                            search={{ placeholder: 'Zoek een e-mailadres', text: (r) => r.email }}
+                            all={{ name: 'Alle', icon: ListIcon }}
+                            attention={{ name: 'Wachtend', icon: AttentionIcon, matches: (r) => r.status === 'pending' }}
+                            ready={{ name: 'Aanvaard', icon: ReadyIcon, matches: (r) => r.status === 'accepted' }}>
+                            {(pageRows) => (
+                                <ul className="space-y-3">
+                                    {pageRows.map((invitation) => (
+                                        <InvitationRow
+                                            key={invitation.id}
+                                            invitation={invitation}
+                                            organisationId={organisation.id}
+                                            canIssue={canIssue}
+                                        />
+                                    ))}
+                                </ul>
+                            )}
+                        </ModuleList>
                     )}
                     {invitations.nextCursor && (
                         <Button variant="outline" asChild>

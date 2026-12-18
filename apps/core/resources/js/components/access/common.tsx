@@ -35,7 +35,7 @@ export function AccessShell({
     return (
         <>
             <Head title={`${title} · ${organisation.name}`} />
-            <div className="mx-auto w-full max-w-6xl space-y-7 p-4 sm:p-8">
+            <div className="mx-auto w-full max-w-6xl space-y-4 p-3 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-5">
                     <SectionHeading eyebrow={organisation.name} title={title}>
                         {section === 'employees'
@@ -162,11 +162,11 @@ export function DetailTabs({
         document.getElementById(`${id}-tab-${next}`)?.focus();
     }
     return (
-        <div className="space-y-5">
+        <div className="space-y-3">
             <div
                 role="tablist"
                 aria-label="Onderdelen"
-                className="flex flex-wrap gap-2"
+                className="flex flex-wrap gap-1 rounded-xl border bg-card p-1"
             >
                 {labels.map((label, index) => (
                     <button
@@ -179,7 +179,7 @@ export function DetailTabs({
                         tabIndex={selected === index ? 0 : -1}
                         onClick={() => select(index)}
                         onKeyDown={(event) => keyboard(event, index)}
-                        className={`min-h-11 rounded-xl border px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${selected === index ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`}
+                        className={`min-h-11 min-w-0 flex-auto rounded-lg border-b-2 px-2 py-2 text-sm font-semibold [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${selected === index ? 'border-primary bg-primary-subtle text-primary-text' : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground'}`}
                     >
                         {label}
                     </button>

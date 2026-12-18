@@ -1,3 +1,5 @@
+import { ModuleList } from '@kampilo/ui/components/module-overview';
+import { ContactRound as ListIcon, UserRoundSearch as AttentionIcon, UserRoundCheck as ReadyIcon } from 'lucide-react';
 import { Head, Link, router } from '@inertiajs/react';
 import { EmptyState, SectionHeading, StatusPill } from '@kampilo/ui';
 import { Button } from '@kampilo/ui/components/button';
@@ -26,14 +28,13 @@ export default function Contacts({
     return (
         <>
             <Head title={'Contacten · ' + organisation.name} />
-            <div className="mx-auto w-full max-w-6xl space-y-7 p-4 sm:p-8">
+            <div className="mx-auto w-full max-w-6xl space-y-4 p-3 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-5">
                     <SectionHeading
                         eyebrow={organisation.name}
                         title="Contacten"
                     >
-                        De gedeelde contactgegevens van deze organisatie. Een
-                        contact kan bestaan zonder account of aanmeldtoegang.
+                        Ook zonder account kan iemand een contact zijn.
                     </SectionHeading>
                     {can.create && (
                         <Button
@@ -84,45 +85,53 @@ export default function Contacts({
                         Pas je zoekopdracht aan of voeg een contact toe.
                     </EmptyState>
                 ) : (
-                    <ul className="space-y-3">
-                        {contacts.data.map((contact) => (
-                            <li
-                                key={contact.id}
-                                className="rounded-xl border border-border bg-card p-5 shadow-sm"
-                            >
-                                <div className="flex flex-wrap items-start justify-between gap-4">
-                                    <div className="flex min-w-0 gap-3">
-                                        <Users
-                                            className="mt-1 size-6 shrink-0 text-primary-text"
-                                            aria-hidden="true"
-                                        />
-                                        <div className="min-w-0">
-                                            <Link
-                                                href={base + '/' + contact.id}
-                                                className="font-semibold break-words underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                                            >
-                                                {contact.firstName}{' '}
-                                                {contact.lastName}
-                                            </Link>
-                                            <p className="mt-1 text-sm break-all text-muted-foreground">
-                                                {contact.email ||
-                                                    'E-mailadres nog aan te vullen'}
-                                            </p>
-                                            <p className="mt-1 text-sm text-muted-foreground">
-                                                {contact.phone ||
-                                                    'Telefoon nog aan te vullen'}
-                                            </p>
+                    <ModuleList key={JSON.stringify([filters.search, contacts.nextCursor])} items={contacts.data}
+                        label="Contacten · op deze pagina"
+                        all={{ name: 'Contacten', icon: ListIcon }}
+                        attention={{ name: 'Onvolledig', icon: AttentionIcon, matches: (r) => !r.profileComplete }}
+                        ready={{ name: 'Volledig', icon: ReadyIcon, matches: (r) => r.profileComplete }}>
+                        {(pageRows) => (
+                            <ul className="space-y-3">
+                                {pageRows.map((contact) => (
+                                    <li
+                                        key={contact.id}
+                                        className="rounded-xl border border-border bg-card p-5 shadow-sm"
+                                    >
+                                        <div className="flex flex-wrap items-start justify-between gap-4">
+                                            <div className="flex min-w-0 gap-3">
+                                                <Users
+                                                    className="mt-1 size-6 shrink-0 text-primary-text"
+                                                    aria-hidden="true"
+                                                />
+                                                <div className="min-w-0">
+                                                    <Link
+                                                        href={base + '/' + contact.id}
+                                                        className="font-semibold break-words underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                                                    >
+                                                        {contact.firstName}{' '}
+                                                        {contact.lastName}
+                                                    </Link>
+                                                    <p className="mt-1 text-sm break-all text-muted-foreground">
+                                                        {contact.email ||
+                                                            'E-mailadres nog aan te vullen'}
+                                                    </p>
+                                                    <p className="mt-1 text-sm text-muted-foreground">
+                                                        {contact.phone ||
+                                                            'Telefoon nog aan te vullen'}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            {!contact.profileComplete && (
+                                                <StatusPill tone="warning">
+                                                    Contactgegevens onvolledig
+                                                </StatusPill>
+                                            )}
                                         </div>
-                                    </div>
-                                    {!contact.profileComplete && (
-                                        <StatusPill tone="warning">
-                                            Contactgegevens onvolledig
-                                        </StatusPill>
-                                    )}
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </ModuleList>
                 )}
                 {contacts.nextCursor && (
                     <Button asChild variant="outline" className="min-h-11">
@@ -132,7 +141,7 @@ export default function Contacts({
                                 '?' +
                                 new URLSearchParams({
                                     cursor: contacts.nextCursor,
-                                    search,
+                                    search: filters.search ?? '',
                                 })
                             }
                         >

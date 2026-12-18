@@ -1,3 +1,5 @@
+import { ModuleList } from '@kampilo/ui/components/module-overview';
+import { UsersRound as ListIcon, CirclePause as AttentionIcon, CircleCheck as ReadyIcon } from 'lucide-react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import {
     ContextHelp,
@@ -112,7 +114,7 @@ export default function OrganisationAppAccess({
         return `${path}?${query}`;
     }
     return (
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-8">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-3 sm:p-5">
             <Head title="App-toegang" />
             <Button className="self-start" variant="ghost" asChild>
                 <Link href={base}>Instellingen</Link>
@@ -246,23 +248,32 @@ export default function OrganisationAppAccess({
                     <Card>
                         <CardContent>
                             {items.length > 0 ? (
-                                <ul className="divide-y">
-                                    {items.map((item) => (
-                                        <AccessRow
-                                            key={`${selected.id}:${item.id}:${item.version}`}
-                                            subject={item}
-                                            app={selected}
-                                            path={path}
-                                        />
-                                    ))}
-                                </ul>
+                                <ModuleList key={JSON.stringify([selected.id, kind, next, focusedSubject])} items={items}
+                                    label="Rechtstreekse app-toegang · op deze pagina"
+                                    search={{ placeholder: 'Zoek een naam', text: (r) => r.label }}
+                                    all={{ name: 'Alle', icon: ListIcon }}
+                                    attention={{ name: 'Zonder', icon: AttentionIcon, matches: (r) => !r.enabled }}
+                                    ready={{ name: 'Met toegang', icon: ReadyIcon, matches: (r) => r.enabled }}>
+                                    {(pageRows) => (
+                                        <ul className="divide-y">
+                                            {pageRows.map((item) => (
+                                                <AccessRow
+                                                    key={`${selected.id}:${item.id}:${item.version}`}
+                                                    subject={item}
+                                                    app={selected}
+                                                    path={path}
+                                                />
+                                            ))}
+                                        </ul>
+                                    )}
+                                </ModuleList>
                             ) : (
                                 <p>Er zijn geen kandidaten op deze pagina.</p>
                             )}
                             {next && (
                                 <Button variant="outline" asChild>
                                     <Link href={url(selected.id, kind, next)}>
-                                        Volgende
+                                        Volgende reeks
                                     </Link>
                                 </Button>
                             )}

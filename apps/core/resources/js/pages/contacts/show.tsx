@@ -685,7 +685,7 @@ export default function ContactDetail({
                     organisation.name
                 }
             />
-            <div className="mx-auto w-full max-w-6xl space-y-7 p-4 sm:p-8">
+            <div className="mx-auto w-full max-w-6xl space-y-4 p-3 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <SectionHeading
                         eyebrow={organisation.name}
