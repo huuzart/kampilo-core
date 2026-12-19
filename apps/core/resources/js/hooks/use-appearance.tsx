@@ -2,17 +2,51 @@ import { useSyncExternalStore } from 'react';
 
 export type ResolvedAppearance = 'light' | 'dark';
 export type Appearance = ResolvedAppearance | 'system';
+// Swatches measured row by row from https://rosebenedictdesign.com/earthy-color-palettes/
 export const palettes = {
-    earth: 'Warm aards',
-    forest: 'Bosgroen',
-    coast: 'Kustblauw',
+    campfire: {
+        name: 'Campfire',
+        swatches: ['#994636', '#efe5dc', '#784937', '#bb8034', '#f2d9b1', '#423d37'],
+    },
+    'gone-fishin': {
+        name: 'Gone Fishin’',
+        swatches: ['#414836', '#c7c6b4', '#dad4c4', '#f3f2ee', '#7c8d94', '#828069'],
+    },
+    desert: {
+        name: 'Desert',
+        swatches: ['#bc6c25', '#dca15d', '#c5ac8e', '#b8b7a3', '#f0e3d3', '#fee8b7'],
+    },
+    'mountain-air': {
+        name: 'Mountain Air',
+        swatches: ['#22333b', '#ffffff', '#788daa', '#b09163', '#e5e5e5', '#6c757e'],
+    },
+    canyon: {
+        name: 'Canyon',
+        swatches: ['#e9e2d8', '#c09050', '#99724b', '#9a5d40', '#4e513e', '#4f2d2c'],
+    },
+    sunrise: {
+        name: 'Sunrise',
+        swatches: ['#f8f3ed', '#e7e8e2', '#bec2cb', '#ded1cb', '#d2c8a4', '#6b6c6e'],
+    },
+    sequoia: {
+        name: 'Sequoia',
+        swatches: ['#faf6ed', '#e3e9e7', '#e0cdad', '#c6a18e', '#a4755b', '#6e735f'],
+    },
+    garden: {
+        name: 'Garden',
+        swatches: ['#fcf7f1', '#d39a7f', '#aa6b59', '#461711', '#475e4a', '#343b2b'],
+    },
+    seaside: {
+        name: 'Seaside',
+        swatches: ['#fffbf8', '#eff1f0', '#dcdfe4', '#ddd0ca', '#c4b3a3', '#6d7a83'],
+    },
 } as const;
 export type Palette = keyof typeof palettes;
 
 const paletteKey = 'kampilo.palette';
 const listeners = new Set<() => void>();
 let currentAppearance: Appearance = 'system';
-let currentPalette: Palette = 'earth';
+let currentPalette: Palette = 'campfire';
 let temporary = false;
 
 function subscribe(callback: () => void) {
@@ -39,7 +73,10 @@ function store(key: string, value: string) {
 }
 
 function paletteOf(value: string | null): Palette {
-    return value !== null && Object.hasOwn(palettes, value) ? value as Palette : 'earth';
+    // Retain the nearest choice from the initial .51 preview.
+    if (value === 'forest') return 'gone-fishin';
+    if (value === 'coast') return 'seaside';
+    return value !== null && Object.hasOwn(palettes, value) ? value as Palette : 'campfire';
 }
 
 function appearanceOf(value: string | null): Appearance {
@@ -109,7 +146,7 @@ export function useAppearance() {
 }
 
 export function usePalette() {
-    const palette = useSyncExternalStore<Palette>(subscribe, () => currentPalette, () => 'earth');
+    const palette = useSyncExternalStore<Palette>(subscribe, () => currentPalette, () => 'campfire');
     const unsaved = useSyncExternalStore(subscribe, () => temporary, () => false);
     return { palette, updatePalette, unsaved };
 }

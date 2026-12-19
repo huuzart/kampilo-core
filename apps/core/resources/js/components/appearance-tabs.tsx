@@ -53,24 +53,29 @@ export function PalettePicker() {
     return (
         <fieldset className="min-w-0 space-y-3">
             <legend className="font-semibold">Kleurenpalet</legend>
-            <div className="grid gap-2 sm:grid-cols-3">
-                {(Object.keys(palettes) as Palette[]).map((id) => (
-                    <label key={id} className={cn(
-                        'flex min-h-14 min-w-0 cursor-pointer items-center gap-3 rounded-xl border bg-card p-3 text-sm font-semibold sm:flex-wrap sm:gap-2',
-                        'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
-                        palette === id ? 'border-primary ring-1 ring-primary' : 'border-border-strong hover:border-primary',
-                    )}>
-                        <span className="flex h-7 w-20 shrink-0 overflow-hidden rounded-md sm:mb-1 sm:w-full"
-                            data-sample={id} aria-hidden="true">
-                            <span className="flex-[2] bg-primary" />
-                            <span className="flex-1 bg-ochre" />
-                            <span className="flex-1 bg-secondary" />
-                        </span>
-                        <span className="min-w-0 flex-1">{palettes[id]}</span>
-                        <input type="radio" name={group} value={id} checked={palette === id}
-                            onChange={() => updatePalette(id)} className="size-4 shrink-0 accent-primary" />
-                    </label>
-                ))}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {(Object.keys(palettes) as Palette[]).map((id) => {
+                    const { name, swatches } = palettes[id];
+                    return (
+                        <label key={id} className={cn(
+                            'flex min-h-16 min-w-0 cursor-pointer flex-col justify-between gap-2 rounded-xl border bg-card p-2 text-xs font-semibold sm:p-3 sm:text-sm',
+                            'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring',
+                            palette === id ? 'border-primary ring-1 ring-primary' : 'border-border-strong hover:border-primary',
+                        )}>
+                            <span className="grid h-6 grid-cols-6 overflow-hidden rounded-md ring-1 ring-foreground/15 sm:h-8"
+                                aria-hidden="true">
+                                {swatches.map((colour) => (
+                                    <span key={colour} style={{ backgroundColor: colour }} />
+                                ))}
+                            </span>
+                            <span className="flex items-center justify-between gap-1">
+                                <span className="min-w-0">{name}</span>
+                                <input type="radio" name={group} value={id} checked={palette === id}
+                                    onChange={() => updatePalette(id)} className="size-4 shrink-0 accent-primary" />
+                            </span>
+                        </label>
+                    );
+                })}
             </div>
             <p className="text-sm text-muted-foreground" role="status">
                 {unsaved

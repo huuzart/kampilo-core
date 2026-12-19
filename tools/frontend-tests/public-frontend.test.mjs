@@ -173,13 +173,18 @@ test('direct contact visits include the list but a project link preserves the ac
     assert.deepEqual(trail.visit(scope, [home]), [home]);
 });
 
-test('all three palettes keep controls, text and total cards readable in both modes', () => {
+const paletteIds = [
+    'campfire', 'gone-fishin', 'desert', 'mountain-air', 'canyon',
+    'sunrise', 'sequoia', 'garden', 'seaside',
+];
+
+test('all nine palettes keep controls, text and total cards readable in both modes', () => {
     const css = readFileSync(new URL('../../packages/ui/src/tokens.css', import.meta.url), 'utf8');
     const block = (selector) => {
         const start = css.indexOf('\n' + selector + ' {');
         assert.ok(start !== -1, selector);
         return Object.fromEntries([...css.slice(start).split('}')[0]
-            .matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/g)].map(([, key, value]) => [key, value]));
+            .matchAll(/--([\w-]+):\s*(#[0-9a-f]{6}|var\(--[\w-]+\));/g)].map(([, key, value]) => [key, value]));
     };
     const luminance = (hex) => hex.slice(1).match(/../g).reduce((sum, channel, i) => {
         const s = parseInt(channel, 16) / 255;
@@ -211,15 +216,22 @@ test('all three palettes keep controls, text and total cards readable in both mo
         'input/surface',
         'input/background',
     ];
-    for (const id of ['earth', 'forest', 'coast']) {
+    for (const id of paletteIds) {
         for (const dark of [false, true]) {
-            const selector = id === 'earth' ? (dark ? '.dark' : ':root')
+            const selector = id === 'campfire' ? (dark ? '.dark' : ':root')
                 : ':root' + (dark ? '.dark' : '') + '[data-palette="' + id + '"]';
-            const theme = block(selector);
-            const sample = block((dark ? '.dark ' : '') + '[data-sample="' + id + '"]');
-            for (const key of ['primary', 'secondary', 'ochre']) assert.equal(sample[key], theme[key]);
+            const theme = {
+                ...block(':root'),
+                ...(dark ? block('.dark') : {}),
+                ...(id === 'campfire' ? {} : block(':root[data-palette="' + id + '"]')),
+                ...block(selector),
+            };
+            const resolve = (key) => {
+                const reference = /^var\(--([\w-]+)\)$/.exec(theme[key]);
+                return reference ? resolve(reference[1]) : theme[key];
+            };
             for (const pair of pairs) {
-                const [a, b] = pair.split('/').map((key) => 0.05 + luminance(theme[key])).sort((x, y) => x - y);
+                const [a, b] = pair.split('/').map((key) => 0.05 + luminance(resolve(key))).sort((x, y) => x - y);
                 assert.ok(b / a >= (pair.startsWith('input/') ? 3 : 4.5), selector + ' ' + pair);
             }
         }
@@ -249,17 +261,30 @@ test('palette survives a reload independently of dark mode and falls back safely
         return { ...api, root };
     }
     const page = boot();
-    assert.equal(page.root.dataset.palette, 'earth');
-    page.usePalette().updatePalette('forest');
+    assert.equal(page.root.dataset.palette, 'campfire');
+    assert.deepEqual(Object.keys(page.palettes), paletteIds);
+    for (const id of paletteIds) {
+        const { swatches } = page.palettes[id];
+        assert.equal(new Set(swatches).size, 6);
+        for (const colour of swatches) assert.match(colour, /^#[0-9a-f]{6}$/);
+        page.usePalette().updatePalette(id);
+        assert.equal(boot().root.dataset.palette, id);
+        assert.equal(page.root.style.colorScheme, 'dark');
+    }
+    values.set('kampilo.palette', 'forest');
+    assert.equal(boot().root.dataset.palette, 'gone-fishin');
+    values.set('kampilo.palette', 'coast');
+    assert.equal(boot().root.dataset.palette, 'seaside');
+    page.usePalette().updatePalette('garden');
     assert.equal(page.root.style.colorScheme, 'dark');
     const next = boot();
-    assert.equal(next.root.dataset.palette, 'forest');
+    assert.equal(next.root.dataset.palette, 'garden');
     next.useAppearance().updateAppearance('light');
-    assert.equal(next.root.dataset.palette, 'forest');
+    assert.equal(next.root.dataset.palette, 'garden');
     blocked = true;
     const offline = boot();
-    offline.usePalette().updatePalette('coast');
-    assert.equal(offline.root.dataset.palette, 'coast');
+    offline.usePalette().updatePalette('seaside');
+    assert.equal(offline.root.dataset.palette, 'seaside');
     assert.equal(offline.usePalette().unsaved, true);
-    assert.equal(values.get('kampilo.palette'), 'forest');
+    assert.equal(values.get('kampilo.palette'), 'garden');
 });
