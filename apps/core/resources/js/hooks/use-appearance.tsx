@@ -2,114 +2,114 @@ import { useSyncExternalStore } from 'react';
 
 export type ResolvedAppearance = 'light' | 'dark';
 export type Appearance = ResolvedAppearance | 'system';
+export const palettes = {
+    earth: 'Warm aards',
+    forest: 'Bosgroen',
+    coast: 'Kustblauw',
+} as const;
+export type Palette = keyof typeof palettes;
 
-export type UseAppearanceReturn = {
-    readonly appearance: Appearance;
-    readonly resolvedAppearance: ResolvedAppearance;
-    readonly updateAppearance: (mode: Appearance) => void;
-};
-
+const paletteKey = 'kampilo.palette';
 const listeners = new Set<() => void>();
 let currentAppearance: Appearance = 'system';
+let currentPalette: Palette = 'earth';
+let temporary = false;
 
-const prefersDark = (): boolean => {
-    if (typeof window === 'undefined') {
-        return false;
-    }
-
-    return window.matchMedia('(prefers-color-scheme: dark)').matches;
-};
-
-const setCookie = (name: string, value: string, days = 365): void => {
-    if (typeof document === 'undefined') {
-        return;
-    }
-
-    const maxAge = days * 24 * 60 * 60;
-    document.cookie = `${name}=${value};path=/;max-age=${maxAge};SameSite=Lax`;
-};
-
-const getStoredAppearance = (): Appearance => {
-    if (typeof window === 'undefined') {
-        return 'system';
-    }
-
-    return (localStorage.getItem('appearance') as Appearance) || 'system';
-};
-
-const isDarkMode = (appearance: Appearance): boolean => {
-    return appearance === 'dark' || (appearance === 'system' && prefersDark());
-};
-
-const applyTheme = (appearance: Appearance): void => {
-    if (typeof document === 'undefined') {
-        return;
-    }
-
-    const isDark = isDarkMode(appearance);
-
-    document.documentElement.classList.toggle('dark', isDark);
-    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-};
-
-const subscribe = (callback: () => void) => {
+function subscribe(callback: () => void) {
     listeners.add(callback);
-
     return () => listeners.delete(callback);
-};
-
-const notify = (): void => listeners.forEach((listener) => listener());
-
-const mediaQuery = (): MediaQueryList | null => {
-    if (typeof window === 'undefined') {
-        return null;
-    }
-
-    return window.matchMedia('(prefers-color-scheme: dark)');
-};
-
-const handleSystemThemeChange = (): void => applyTheme(currentAppearance);
-
-export function initializeTheme(): void {
-    if (typeof window === 'undefined') {
-        return;
-    }
-
-    if (!localStorage.getItem('appearance')) {
-        localStorage.setItem('appearance', 'system');
-        setCookie('appearance', 'system');
-    }
-
-    currentAppearance = getStoredAppearance();
-    applyTheme(currentAppearance);
-
-    // Set up system theme change listener
-    mediaQuery()?.addEventListener('change', handleSystemThemeChange);
 }
 
-export function useAppearance(): UseAppearanceReturn {
-    const appearance: Appearance = useSyncExternalStore(
-        subscribe,
-        () => currentAppearance,
-        () => 'system',
+function read(key: string) {
+    try {
+        return window.localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+function store(key: string, value: string) {
+    try {
+        window.localStorage.setItem(key, value);
+        return true;
+    } catch {
+        // A locked browser still gets the chosen colours for this page.
+        return false;
+    }
+}
+
+function paletteOf(value: string | null): Palette {
+    return value !== null && Object.hasOwn(palettes, value) ? value as Palette : 'earth';
+}
+
+function appearanceOf(value: string | null): Appearance {
+    return value === 'light' || value === 'dark' ? value : 'system';
+}
+
+function isDark(mode: Appearance) {
+    return mode === 'dark' || (mode === 'system' && typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+
+function applyTheme() {
+    const root = document.documentElement;
+    const dark = isDark(currentAppearance);
+    root.dataset.palette = currentPalette;
+    root.classList.toggle('dark', dark);
+    root.style.colorScheme = dark ? 'dark' : 'light';
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const colour = getComputedStyle(root).getPropertyValue('--primary').trim();
+    if (meta && colour) meta.content = colour;
+    listeners.forEach((listener) => listener());
+}
+
+function syncPreference(event: StorageEvent) {
+    if (event.key !== null && event.key !== paletteKey && event.key !== 'appearance') return;
+    if (event.storageArea !== window.localStorage) return;
+    if (event.key !== 'appearance') {
+        currentPalette = paletteOf(read(paletteKey));
+        temporary = false;
+    }
+    if (event.key !== paletteKey) currentAppearance = appearanceOf(read('appearance'));
+    applyTheme();
+}
+
+export function initializeTheme() {
+    if (typeof window === 'undefined') return;
+    currentAppearance = appearanceOf(read('appearance'));
+    currentPalette = paletteOf(read(paletteKey));
+    applyTheme();
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+    window.addEventListener('storage', syncPreference);
+}
+
+function updateAppearance(mode: Appearance) {
+    currentAppearance = mode;
+    store('appearance', mode);
+    try {
+        document.cookie = `appearance=${mode};path=/;max-age=31536000;SameSite=Lax`;
+    } catch {
+        // Cookies may be unavailable even when storage is allowed.
+    }
+    applyTheme();
+}
+
+function updatePalette(value: Palette) {
+    currentPalette = value;
+    temporary = !store(paletteKey, value);
+    applyTheme();
+}
+
+export function useAppearance() {
+    const appearance = useSyncExternalStore<Appearance>(subscribe, () => currentAppearance, () => 'system');
+    const resolvedAppearance = useSyncExternalStore<ResolvedAppearance>(
+        subscribe, () => isDark(currentAppearance) ? 'dark' : 'light', () => 'light',
     );
-
-    const resolvedAppearance: ResolvedAppearance = isDarkMode(appearance)
-        ? 'dark'
-        : 'light';
-
-    const updateAppearance = (mode: Appearance): void => {
-        currentAppearance = mode;
-
-        // Store in localStorage for client-side persistence...
-        localStorage.setItem('appearance', mode);
-
-        // Store in cookie for SSR...
-        setCookie('appearance', mode);
-
-        applyTheme(mode);
-        notify();
-    };
-
     return { appearance, resolvedAppearance, updateAppearance } as const;
+}
+
+export function usePalette() {
+    const palette = useSyncExternalStore<Palette>(subscribe, () => currentPalette, () => 'earth');
+    const unsaved = useSyncExternalStore(subscribe, () => temporary, () => false);
+    return { palette, updatePalette, unsaved };
 }

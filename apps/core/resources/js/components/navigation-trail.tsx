@@ -7,12 +7,14 @@ import {
 import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@kampilo/ui/components/dropdown-menu';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { openTrailTab, pageSteps, visit, visibleTrail, type PageInfo, type Step } from '@/lib/navigation-trail';
 
 type ContactView = { name: string; tab?: string; overview: () => void; returnTo: string };
 
 export function NavigationTrail({ contact }: { contact?: ContactView }) {
     const { props, url, component } = usePage<PageInfo>();
+    const compact = useIsMobile();
     const user = String(props.auth?.user?.id ?? '');
     const organisation = props.organisationContext?.id ?? props.organisation?.id ?? '';
     const [state, setState] = useState<{ page: PageInfo; url: string; steps: Step[] }>();
@@ -35,12 +37,12 @@ export function NavigationTrail({ contact }: { contact?: ContactView }) {
         items[record] = { ...items[record], title: contact.name };
         if (contact.tab) items.push({ title: contact.tab, href: url });
     }
-    const { older, visible } = visibleTrail(items);
+    const { older, visible } = visibleTrail(items, compact);
     const style = 'inline-flex min-h-10 max-w-full items-center rounded-sm text-left font-medium text-primary-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring';
 
     return (
         <Breadcrumb aria-label="Kruimelpad" className="min-w-0 border-b border-border bg-card px-4 py-1 sm:px-6">
-            <BreadcrumbList className="gap-x-1 gap-y-0 sm:gap-x-2">
+            <BreadcrumbList className="flex-nowrap gap-x-1 gap-y-0 sm:gap-x-2">
                 {older.length > 0 && (
                     <>
                         <BreadcrumbItem>
@@ -70,7 +72,7 @@ export function NavigationTrail({ contact }: { contact?: ContactView }) {
                         <Fragment key={index}>
                             <BreadcrumbItem className="min-w-0 max-w-full">
                                 {last ? (
-                                    <BreadcrumbPage className="inline-flex min-h-10 items-center font-semibold">{label}</BreadcrumbPage>
+                                    <BreadcrumbPage className="inline-flex min-h-10 min-w-0 items-center font-semibold">{label}</BreadcrumbPage>
                                 ) : contact && index + older.length === record ? (
                                     <button className={style} type="button" onClick={contact.overview}>{label}</button>
                                 ) : (

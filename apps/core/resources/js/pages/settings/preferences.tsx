@@ -1,7 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { EmptyState, WebPushAvailability } from '@kampilo/ui';
 import { ChevronRight, Mail } from 'lucide-react';
-import AppearanceTabs from '@/components/appearance-tabs';
+import AppearanceTabs, { PalettePicker } from '@/components/appearance-tabs';
 import PwaInstallSettings from '@/components/pwa-install-settings';
 
 type Props = {
@@ -31,10 +31,11 @@ export default function Preferences({ organisationPreferences }: Props) {
                         </h2>
                         <p className="text-sm leading-relaxed text-muted-foreground">
                             Kies licht, donker of de instelling van je apparaat.
-                            Je kleurthema wordt in deze browser bewaard.
+                            Je kunt licht en donker met elk palet combineren.
                         </p>
                     </div>
                     <AppearanceTabs aria-label="Kleurthema" />
+                    <PalettePicker />
                 </section>
                 <section
                     aria-labelledby="organisation-preferences-heading"

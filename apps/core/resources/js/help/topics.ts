@@ -387,14 +387,15 @@ export const helpTopics: Record<string, HelpTopic> = {
     },
     'settings/appearance': {
         title: 'Het kleurthema kiezen',
-        description: 'Kies de rustige lichte of donkere Kampilo-werkruimte.',
+        description: 'Kies een kleurenpalet en een lichte of donkere weergave.',
         steps: [
             'Kies Licht, Donker of Systeem.',
             'Systeem volgt de kleurinstelling van je apparaat.',
+            'Kies Warm aards, Bosgroen of Kustblauw. Je ziet het resultaat meteen.',
         ],
         access: 'Iedere aangemelde gebruiker voor het eigen scherm.',
         limitations: [
-            'Je keuze verandert de weergave, niet de instellingen van andere gebruikers.',
+            'Je keuze blijft in deze browser op dit toestel.',
         ],
     },
     dashboard: {
@@ -607,6 +608,7 @@ export const helpTopics: Record<string, HelpTopic> = {
             'Kies het kleurthema en open je organisatiegebonden meldingsvoorkeuren.',
         steps: [
             'Kies Licht, Donker of Systeem voor deze browser.',
+            'Kies je kleurenpalet. Warm aards is de standaard.',
             'Open de bedoelde organisatie om de beschikbare categorie- en e-mailvoorkeuren te bekijken.',
             'Web Push blijft uit zolang de browser- en apparaatproef niet is uitgevoerd.',
         ],

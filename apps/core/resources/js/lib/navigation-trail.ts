@@ -31,8 +31,9 @@ export function follow(previous: Step[], step: Step) {
     return [...(index < 0 ? previous : previous.slice(0, index)), step].slice(-limit);
 }
 
-export function visibleTrail(steps: Step[]) {
-    return { older: steps.slice(0, -3), visible: steps.slice(-3) };
+export function visibleTrail(steps: Step[], compact = false) {
+    const count = compact ? 2 : 3;
+    return { older: steps.slice(0, -count), visible: steps.slice(-count) };
 }
 
 const titles: Record<string, string> = {

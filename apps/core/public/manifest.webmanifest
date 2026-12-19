@@ -8,8 +8,8 @@
     "start_url": "/dashboard",
     "scope": "/",
     "display": "standalone",
-    "background_color": "#f4f6f8",
-    "theme_color": "#6c5ce7",
+    "background_color": "#f6efe3",
+    "theme_color": "#984126",
     "categories": ["business", "productivity"],
     "icons": [
         {

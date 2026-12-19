@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import AppearanceTabs from '@/components/appearance-tabs';
+import AppearanceTabs, { PalettePicker } from '@/components/appearance-tabs';
 import Heading from '@/components/heading';
 import { edit as editAppearance } from '@/routes/appearance';
 
@@ -16,7 +16,8 @@ export default function Appearance() {
                     title="Weergave"
                     description="Pas de weergave van je account aan"
                 />
-                <AppearanceTabs />
+                <AppearanceTabs aria-label="Kleurthema" />
+                <PalettePicker />
             </div>
         </>
     );

@@ -66,6 +66,9 @@ test('the three latest steps keep earlier links, update list filters and unwind 
     const { visible, older } = trail.visibleTrail(go('Contacten', 'contacts'));
     assert.deepEqual(visible.map(item => item.title), ['Voorbeeld', 'Team', 'Contacten']);
     assert.equal(older.length, 1);
+    const compact = trail.visibleTrail([...older, ...visible], true);
+    assert.deepEqual(compact.visible, visible.slice(-2));
+    assert.deepEqual(compact.older, [...older, visible[0]]);
     assert.equal(visible[1].href, '/organisations/north/example/team?date=2027-07-21&search=Private');
     assert.doesNotMatch(trail.session.getItem(), /Private/);
     assert.equal(go('Voorbeeld', 'example').length, 2);
@@ -168,4 +171,95 @@ test('direct contact visits include the list but a project link preserves the ac
     assert.deepEqual(trail.visibleTrail(trail.visit(scope, person)).visible, [home, team, person[1]]);
     assert.deepEqual(trail.visit(scope, [team]), [home, team]);
     assert.deepEqual(trail.visit(scope, [home]), [home]);
+});
+
+test('all three palettes keep controls, text and total cards readable in both modes', () => {
+    const css = readFileSync(new URL('../../packages/ui/src/tokens.css', import.meta.url), 'utf8');
+    const block = (selector) => {
+        const start = css.indexOf('\n' + selector + ' {');
+        assert.ok(start !== -1, selector);
+        return Object.fromEntries([...css.slice(start).split('}')[0]
+            .matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/g)].map(([, key, value]) => [key, value]));
+    };
+    const luminance = (hex) => hex.slice(1).match(/../g).reduce((sum, channel, i) => {
+        const s = parseInt(channel, 16) / 255;
+        const linear = s < 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        return sum + linear * [0.2126, 0.7152, 0.0722][i];
+    }, 0);
+    const pairs = [
+        'text-primary/background',
+        'text-secondary/surface',
+        'text-secondary/surface-muted',
+        'primary/background',
+        'primary-text/background',
+        'primary-text/primary-subtle',
+        'primary-foreground/primary',
+        'primary-foreground/primary-hover',
+        'primary-foreground/primary-active',
+        'secondary-foreground/secondary',
+        'secondary-foreground/secondary-hover',
+        'text-primary/terracotta-subtle',
+        'success-text/accent',
+        'warning-text/ochre-subtle',
+        'accent-foreground/accent',
+        'destructive-foreground/danger',
+        'danger/background',
+        'success-text/background',
+        'warning-text/background',
+        'info/background',
+        'text-secondary/background',
+        'input/surface',
+        'input/background',
+    ];
+    for (const id of ['earth', 'forest', 'coast']) {
+        for (const dark of [false, true]) {
+            const selector = id === 'earth' ? (dark ? '.dark' : ':root')
+                : ':root' + (dark ? '.dark' : '') + '[data-palette="' + id + '"]';
+            const theme = block(selector);
+            const sample = block((dark ? '.dark ' : '') + '[data-sample="' + id + '"]');
+            for (const key of ['primary', 'secondary', 'ochre']) assert.equal(sample[key], theme[key]);
+            for (const pair of pairs) {
+                const [a, b] = pair.split('/').map((key) => 0.05 + luminance(theme[key])).sort((x, y) => x - y);
+                assert.ok(b / a >= (pair.startsWith('input/') ? 3 : 4.5), selector + ' ' + pair);
+            }
+        }
+    }
+});
+
+test('palette survives a reload independently of dark mode and falls back safely', () => {
+    const source = readFileSync(new URL('../../apps/core/resources/js/hooks/use-appearance.tsx', import.meta.url), 'utf8');
+    const { outputText } = ts.transpileModule(source, {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    });
+    let blocked = false;
+    const values = new Map([['appearance', 'dark'], ['kampilo.palette', '__proto__']]);
+    function boot() {
+        const api = {};
+        const localStorage = {
+            getItem(key) { if (blocked) throw Error(); return values.get(key) ?? null; },
+            setItem(key, value) { if (blocked) throw Error(); values.set(key, value); },
+        };
+        const window = { localStorage, matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {} };
+        const root = { dataset: {}, style: {}, classList: { toggle() {} } };
+        const document = { documentElement: root, querySelector: () => null };
+        new Function('require', 'exports', 'window', 'document', 'getComputedStyle', outputText)(
+            () => ({ useSyncExternalStore: (_, read) => read() }), api, window, document, () => ({ getPropertyValue: () => '' }),
+        );
+        api.initializeTheme();
+        return { ...api, root };
+    }
+    const page = boot();
+    assert.equal(page.root.dataset.palette, 'earth');
+    page.usePalette().updatePalette('forest');
+    assert.equal(page.root.style.colorScheme, 'dark');
+    const next = boot();
+    assert.equal(next.root.dataset.palette, 'forest');
+    next.useAppearance().updateAppearance('light');
+    assert.equal(next.root.dataset.palette, 'forest');
+    blocked = true;
+    const offline = boot();
+    offline.usePalette().updatePalette('coast');
+    assert.equal(offline.root.dataset.palette, 'coast');
+    assert.equal(offline.usePalette().unsaved, true);
+    assert.equal(values.get('kampilo.palette'), 'forest');
 });
