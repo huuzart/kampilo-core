@@ -1,7 +1,7 @@
 name: Kampilo Core
 on:
   push:
-    branches: [main, 'codex/proviand-workspace-menu', 'codex/crew', 'codex/php84-patch-compatibility', 'codex/kampilo-module-layout']
+    branches: [main, 'codex/proviand-workspace-menu', 'codex/crew', 'codex/php84-patch-compatibility', 'codex/kampilo-module-layout', 'codex/memo-kennisbank']
   pull_request:
     branches: [main]
 

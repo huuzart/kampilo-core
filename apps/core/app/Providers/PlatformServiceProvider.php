@@ -76,6 +76,7 @@ class PlatformServiceProvider extends ServiceProvider
         $this->app->singleton(RolePresetRegistry::class, fn () => $this->app->make(CentralRolePresetRegistry::class));
         $this->app->singleton(RegisteredNotifications::class);
         $this->app->bind(Authorization::class, CurrentAuthorization::class);
+        $this->app->bind(\Kampilo\Contracts\GroupDirectory::class, \App\Security\OrganisationGroups::class);
         $this->app->bind(ContactDirectory::class, ScopedContactDirectory::class);
         $this->app->bind(ContactSelection::class, ScopedContactSelection::class);
         $this->app->singleton(ContactExtensionsRegistry::class);
