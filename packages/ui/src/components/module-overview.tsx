@@ -96,7 +96,7 @@ export function ModulePages<T>({ items, label, size = 6, children }: {
 }
 
 /** A local drill-down never claims to count records outside the current page. */
-export function ModuleList<T>({ label, all, attention, ready, items, children, size = 6, search, panel, controls, summary, resetFilters, filterKey }: {
+export function ModuleList<T>({ label, all, attention, ready, items, children, size = 6, search, panel, controls, summary, resetFilters, filterKey, totalCount = items.length }: {
     label: string;
     all: { name: string; icon: LucideIcon };
     panel?: { title: string; actions?: ReactNode };
@@ -104,6 +104,8 @@ export function ModuleList<T>({ label, all, attention, ready, items, children, s
     summary?: string;
     resetFilters?: () => void;
     filterKey?: string;
+    /** Original number of rows on this page before any external filters. */
+    totalCount?: number;
     search?: { placeholder: string; label?: string; text: (item: T) => string };
     attention: { name: string; icon: LucideIcon; matches: (item: T) => boolean };
     ready: { name: string; icon: LucideIcon; matches: (item: T) => boolean };
@@ -152,7 +154,7 @@ export function ModuleList<T>({ label, all, attention, ready, items, children, s
                 tone: group.tone, selected: scope === i, onSelect: () => setScope(i),
             }))} />
             {(term || summary) && <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <span role="status">{summary && summary + ' · '}{visible.length} van {items.length} gevonden</span>
+                <span role="status">{summary && summary + ' · '}{visible.length} van {totalCount} gevonden</span>
                 {visible.length > 0 && <button type="button" onClick={reset} className="font-semibold text-primary-text underline">Toon alles</button>}
             </div>}
             {panel ? <ModulePanel {...panel}>{results}</ModulePanel> : results}

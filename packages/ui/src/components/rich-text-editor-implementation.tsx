@@ -699,7 +699,7 @@ export function RichTextEditor({
                                         role="tabpanel"
                                         aria-labelledby={`${fieldId}-ribbon-${ribbonTab}`}
                                         tabIndex={blocked ? -1 : 0}
-                                        className="min-w-0 overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                                        className="relative min-w-0 overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                                     >
                                         <div className="flex w-max min-w-full items-stretch py-2 pr-3 pl-3">
                                             {ribbonTab === 'start' && (
