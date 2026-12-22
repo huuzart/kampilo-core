@@ -35,6 +35,46 @@ final class AuthenticationAlertTest extends TestCase
         Mail::fake();
     }
 
+    public function test_a_peak_between_two_scheduler_ticks_is_reported_once(): void
+    {
+        config(['security_alerts.threshold' => 10]);
+        $this->event('login', 'failed', attempts: 9, ago: 325);
+        $this->event('mfa', 'throttled', ago: 30);
+        $this->artisan(self::COMMAND)->assertSuccessful();
+        $this->artisan(self::COMMAND)->assertSuccessful();
+
+        Mail::assertSent(AuthenticationSpike::class, 1);
+        Mail::assertSent(AuthenticationSpike::class, fn (AuthenticationSpike $mail) =>
+            $mail->attempts === 10 && $mail->untilUtc === now('UTC')->subSeconds(30)->toDateTimeString());
+    }
+
+    public function test_an_old_burst_and_a_new_attempt_outside_its_window_stay_separate(): void
+    {
+        config(['security_alerts.threshold' => 10]);
+        $this->event('login', 'failed', attempts: 9, ago: 330);
+        $this->event('mfa', 'throttled', ago: 30);
+        $this->artisan(self::COMMAND)->assertSuccessful();
+        Mail::assertNothingSent();
+    }
+
+    public function test_attempts_from_the_http_log_reach_the_scheduled_check_without_mail_on_the_login_path(): void
+    {
+        config(['security_alerts.threshold' => 10]);
+        $input = ['email' => self::TARGET, 'password' => 'synthetic-invalid-credential'];
+        for ($i = 0; $i < 9; $i++) {
+            $this->postJson(route('login.store'), $input)->assertStatus($i < 4 ? 422 : 429);
+        }
+        $this->artisan(self::COMMAND)->assertSuccessful();
+        Mail::assertNothingSent();
+        $this->postJson(route('login.store'), $input)->assertStatus(429);
+        Mail::assertNothingSent();
+        $this->artisan(self::COMMAND)->assertSuccessful();
+
+        Mail::assertSent(AuthenticationSpike::class, 1);
+        Mail::assertSent(AuthenticationSpike::class, fn (AuthenticationSpike $mail) =>
+            $mail->attempts === 10 && $mail->failed === 4 && $mail->blocked === 6 && $mail->targets === 1);
+    }
+
     public function test_empty_old_and_non_counting_events_do_not_turn_nineteen_attempts_into_an_alert(): void
     {
         $this->artisan(self::COMMAND)->assertExitCode(0);

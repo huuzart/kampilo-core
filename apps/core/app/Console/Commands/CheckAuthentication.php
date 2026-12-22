@@ -4,7 +4,10 @@ namespace App\Console\Commands;
 
 use App\Mail\AuthenticationSpike;
 use App\Mail\StrictSmtpProfile;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Mail\Mailer;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +23,33 @@ final class CheckAuthentication extends Command
     private const MAILER = 'kampilo_security_alert';
     private const COOLDOWN = 'security:authentication-spike:reserved';
     private const STAGES = ['login', 'mfa', 'privileged_mfa', 'reset'];
+
+    /** Catch a window that reached the threshold between two one-minute scheduler ticks. */
+    private function recentPeak(Builder $events, CarbonInterface $now, int $threshold): ?CarbonInterface
+    {
+        // At most 360 timestamp groups. Each throttled bucket covers one second only.
+        $seconds = (clone $events)->where('last_at', '>', $now->copy()->subMinutes(6))
+            ->where('last_at', '<=', $now)->select('last_at')->selectRaw('SUM(attempts) AS amount')
+            ->groupBy('last_at')->orderBy('last_at')->get();
+        $queue = new \SplQueue();
+        $total = 0;
+        $peak = null;
+        $since = $now->getTimestamp() - 60;
+        foreach ($seconds as $second) {
+            $time = CarbonImmutable::parse($second->last_at, 'UTC');
+            $stamp = $time->getTimestamp();
+            while (! $queue->isEmpty() && $queue->bottom()[0] <= $stamp - 300) {
+                $total -= $queue->dequeue()[1];
+            }
+            $total += (int) $second->amount;
+            $queue->enqueue([$stamp, (int) $second->amount]);
+            if ($stamp > $since && $total >= $threshold) {
+                $peak = $time;
+            }
+        }
+
+        return $peak;
+    }
 
     public function handle(StrictSmtpProfile $smtp): int
     {
@@ -46,11 +76,20 @@ final class CheckAuthentication extends Command
                 throw new \RuntimeException('SHARED_ALERT_CACHE_REQUIRED');
             }
             $profile = $testing ? null : $smtp->validate(config('mail.mailers.'.self::MAILER), self::MAILER);
-            $end = now('UTC')->startOfSecond();
+            $now = now('UTC')->startOfSecond();
+            $events = DB::table('authentication_events')
+                ->whereIn('stage', self::STAGES)->whereIn('outcome', ['failed', 'throttled']);
+            $start = $now->copy()->subMinutes(5);
+            $count = (int) (clone $events)->where('last_at', '>', $start)->where('last_at', '<=', $now)->sum('attempts');
+            if ($count === 0) {
+                return self::SUCCESS;
+            }
+            $end = $count >= $threshold ? $now : $this->recentPeak($events, $now, $threshold);
+            if ($end === null) {
+                return self::SUCCESS;
+            }
             $start = $end->copy()->subMinutes(5);
-            $summary = DB::table('authentication_events')
-                ->whereIn('stage', self::STAGES)->whereIn('outcome', ['failed', 'throttled'])
-                ->where('last_at', '>', $start)->where('last_at', '<=', $end)
+            $summary = $events->where('last_at', '>', $start)->where('last_at', '<=', $end)
                 ->selectRaw("SUM(attempts) AS attempts_total, SUM(CASE WHEN outcome = 'failed' THEN attempts ELSE 0 END) AS failures")
                 ->selectRaw('COUNT(DISTINCT source_tag) AS source_count, COUNT(DISTINCT account_tag) AS target_count')
                 ->first();
