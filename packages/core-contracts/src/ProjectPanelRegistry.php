@@ -12,7 +12,7 @@ final class ProjectPanelRegistry
         $this->panels[] = $panel;
     }
 
-    /** @return list<array{title:string,href:string,items:list<string>}> */
+    /** @return list<array{title:string,href:string,items:list<string>,linkOnly?:true}> */
     public function forProject(ExecutionContext $context, ProjectRef $project): array
     {
         $visible = [];

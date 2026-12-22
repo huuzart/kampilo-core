@@ -496,6 +496,7 @@
   "packages/core-contracts/src/ProjectCrew.php",
   "packages/core-contracts/src/ProjectDatesChanged.php",
   "packages/core-contracts/src/ProjectDirectory.php",
+  "packages/core-contracts/src/ProjectLinkOptions.php",
   "packages/core-contracts/src/ProjectPanel.php",
   "packages/core-contracts/src/ProjectPanelRegistry.php",
   "packages/core-contracts/src/ProjectRef.php",
