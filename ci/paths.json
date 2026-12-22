@@ -525,6 +525,7 @@
   "packages/ui/src/components/card.tsx",
   "packages/ui/src/components/checkbox.tsx",
   "packages/ui/src/components/collapsible.tsx",
+  "packages/ui/src/components/compact-editor-toolbar.tsx",
   "packages/ui/src/components/context-help.tsx",
   "packages/ui/src/components/dialog.tsx",
   "packages/ui/src/components/dropdown-menu.tsx",

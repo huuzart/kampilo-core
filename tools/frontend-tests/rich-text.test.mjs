@@ -40,6 +40,7 @@ for (const key of [
   "CustomEvent",
   "PointerEvent",
   "Node",
+  "NodeFilter",
   "MutationObserver",
   "DOMParser",
   "getComputedStyle",
@@ -547,6 +548,86 @@ test("hyperlink keyboard UI focuses input, rejects unsafe URLs and never submits
   } finally {
     await view.dispose();
   }
+});
+
+test("compact toolbar moves only overflow into an accessible menu and preserves selection and undo", async (t) => {
+  let width = 720;
+  const callbacks = new Set();
+  const original = HTMLElement.prototype.getBoundingClientRect;
+  t.mock.method(HTMLElement.prototype, "getBoundingClientRect", function () {
+    if (this.dataset.slot === "editor-actions") return new dom.window.DOMRect(0, 0, width, 36);
+    if (this.parentElement?.dataset.slot === "editor-actions" && this.tagName === "SPAN")
+      return new dom.window.DOMRect(0, 0, 36, 36);
+    return original.call(this);
+  });
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "ResizeObserver");
+  globalThis.ResizeObserver = class {
+    constructor(callback) { this.callback = callback; }
+    observe(element) {
+      if (element.dataset.slot === "editor-actions") callbacks.add(this.callback);
+    }
+    unobserve() {}
+    disconnect() { callbacks.delete(this.callback); }
+  };
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, "ResizeObserver", previous);
+    else delete globalThis.ResizeObserver;
+  });
+  const resize = next => interact(() => {
+    width = next;
+    for (const callback of callbacks) callback();
+  });
+  const view = await mount(RichTextEditor, {
+    profile: "standard",
+    toolbar: "compact",
+    value: policy.plainTextToRichText("Kampafspraak"),
+  }, true);
+  try {
+    const editor = view.editor();
+    const tools = () => [...view.container.querySelectorAll('[data-slot="editor-actions"] button')]
+      .map(button => button.getAttribute("aria-label"));
+    const full = tools();
+    assert.equal(view.container.querySelector('[role="tablist"]'), null);
+    assert.ok(full.includes("Tabel") && full.includes("Scheidingslijn") && full.includes("Hyperlink"));
+    assert.ok(!full.includes("Meer opmaakopties"));
+    await interact(() => editor.commands.setTextSelection({ from: 1, to: 5 }));
+    const selection = editor.state.selection.toJSON();
+    await resize(full.length * 36);
+    assert.deepEqual(tools(), full);
+    await resize(full.length * 36 - 1);
+    assert.deepEqual(tools(), [...full.slice(0, -2), "Meer opmaakopties"]);
+    await resize(108);
+    assert.deepEqual(tools(), ["Vet", "Cursief", "Meer opmaakopties"]);
+    const trigger = ribbonCommand(view, "Meer opmaakopties");
+    await key(trigger, "ArrowDown");
+    const menu = document.querySelector('[role="menu"]');
+    assert.ok(menu);
+    const items = [...menu.querySelectorAll('[role^="menuitem"]')];
+    assert.deepEqual(items.map(item => item.textContent.trim()), full.slice(2));
+    assert.equal(items.find(item => item.textContent === "Opnieuw").getAttribute("aria-disabled"), "true");
+    await key(menu, "Escape");
+    assert.equal(document.querySelector('[role="menu"]'), null);
+    assert.deepEqual(editor.state.selection.toJSON(), selection);
+    await key(trigger, "Enter");
+    await click([...document.querySelectorAll('[role="menuitemcheckbox"]')]
+      .find(item => item.textContent === "Onderstrepen"));
+    assert.equal(document.querySelector('[role="menu"]'), null);
+    assert.equal(editor.isActive("underline"), true);
+    assert.deepEqual(editor.state.selection.toJSON(), selection);
+    await resize(720);
+    assert.deepEqual(tools(), full);
+    assert.equal(ribbonCommand(view, "Onderstrepen").getAttribute("aria-pressed"), "true");
+    await click(ribbonCommand(view, "Ongedaan"));
+    assert.equal(editor.isActive("underline"), false);
+    assert.equal(editor.getText(), "Kampafspraak");
+    await click(ribbonCommand(view, "Tabel"));
+    assert.ok(tools().includes("Rij toevoegen"));
+    await click(ribbonCommand(view, "Tabel verwijderen"));
+    assert.deepEqual(tools(), full);
+  } finally {
+    await view.dispose();
+  }
+  assert.equal(callbacks.size, 0);
 });
 
 test("ribbon tab clicks preserve the real document, dirty selection, undo and onChange until a formatting command", async () => {

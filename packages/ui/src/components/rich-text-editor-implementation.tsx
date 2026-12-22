@@ -30,6 +30,11 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import {
+    CompactEditorToolbar,
+    editorButtonSize,
+    type EditorTool,
+} from './compact-editor-toolbar';
 import { Button } from './button';
 import { Input } from './input';
 import { Label } from './label';
@@ -101,6 +106,7 @@ export type RichTextEditorProps = {
     defaultValue?: RichTextValue;
     onChange?: (value: RichTextValue) => void;
     profile?: RichTextProfile;
+    toolbar?: 'default' | 'compact';
     features?: readonly RichTextFeature[];
     id?: string;
     name?: string;
@@ -123,6 +129,7 @@ export function RichTextEditor({
     defaultValue,
     onChange,
     profile = 'basic',
+    toolbar = 'default',
     features,
     id,
     name,
@@ -352,6 +359,17 @@ export function RichTextEditor({
         action: () => void,
         pressed?: boolean,
         unavailable = false,
+    ): EditorTool {
+        return {
+            title,
+            Icon,
+            action,
+            pressed,
+            disabled: blocked || unavailable || !editor,
+        };
+    }
+    function renderTool(
+        { title, Icon, action, pressed, disabled }: EditorTool,
         tile = false,
     ) {
         return (
@@ -366,13 +384,13 @@ export function RichTextEditor({
                         aria-expanded={
                             title === 'Hyperlink' ? linkOpen : undefined
                         }
-                        disabled={blocked || unavailable || !editor}
+                        disabled={disabled}
                         onClick={action}
                         className={cn(
                             'shrink-0 rounded-md border border-transparent text-foreground/85 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-35',
                             tile
                                 ? 'h-20 w-auto min-w-20 flex-col gap-2 px-3'
-                                : 'size-9 [@media(pointer:coarse)]:size-11',
+                                : editorButtonSize,
                             pressed &&
                                 'border-primary/30 bg-primary/10 text-primary-text hover:bg-primary/15 hover:text-primary-text',
                         )}
@@ -422,123 +440,187 @@ export function RichTextEditor({
             !state?.table || !state.tableCapabilities?.[command],
         );
 
-    const historyControls = (
-        <>
-            {tool(
-                'Ongedaan',
-                Undo2,
-                () => {
-                    editor?.chain().focus().undo().run();
-                },
-                undefined,
-                !state?.undo,
-            )}
-            {tool(
-                'Opnieuw',
-                Redo2,
-                () => {
-                    editor?.chain().focus().redo().run();
-                },
-                undefined,
-                !state?.redo,
-            )}
-        </>
-    );
-    const textControls = (
-        <>
-            {selected.includes('bold') &&
-                tool(
-                    'Vet',
-                    Bold,
-                    () => {
-                        editor?.chain().focus().toggleBold().run();
-                    },
-                    state?.bold,
-                )}
-            {selected.includes('italic') &&
-                tool(
-                    'Cursief',
-                    Italic,
-                    () => {
-                        editor?.chain().focus().toggleItalic().run();
-                    },
-                    state?.italic,
-                )}
-            {selected.includes('underline') &&
-                tool(
-                    'Onderstrepen',
-                    Underline,
-                    () => {
-                        editor?.chain().focus().toggleUnderline().run();
-                    },
-                    state?.underline,
-                )}
-        </>
-    );
-    const listControls = (
-        <>
-            {selected.includes('lists') &&
-                tool(
-                    'Opsomming',
-                    List,
-                    () => {
-                        editor?.chain().focus().toggleBulletList().run();
-                    },
-                    state?.bulletList,
-                )}
-            {selected.includes('lists') &&
-                tool(
-                    'Nummering',
-                    ListOrdered,
-                    () => {
-                        editor?.chain().focus().toggleOrderedList().run();
-                    },
-                    state?.orderedList,
-                )}
-            {selected.includes('blockquote') &&
-                tool(
-                    'Citaat',
-                    TextQuote,
-                    () => {
-                        editor?.chain().focus().toggleBlockquote().run();
-                    },
-                    state?.blockquote,
-                )}
-        </>
-    );
-    const alignmentControls = selected.includes('alignment') && (
-        <>
-            {(
-                [
-                    ['left', 'Links', AlignLeft, state?.alignLeft],
-                    ['center', 'Midden', AlignCenter, state?.alignCenter],
-                    ['right', 'Rechts', AlignRight, state?.alignRight],
-                    ['justify', 'Uitvullen', AlignJustify, state?.alignJustify],
-                ] as const
-            ).map(([alignment, title, Icon, pressed]) =>
-                tool(
-                    title,
-                    Icon,
-                    () => {
-                        editor?.chain().focus().setTextAlign(alignment).run();
-                    },
-                    pressed,
-                ),
-            )}
-        </>
-    );
-    const linkControl = (tile = false) =>
+    const history = [
         tool(
-            'Hyperlink',
-            Link2,
-            () => {
-                setHref(String(editor?.getAttributes('link').href ?? ''));
-                setLinkOpen(!linkOpen);
-            },
-            state?.link,
-            false,
-            tile,
-        );
+            'Ongedaan',
+            Undo2,
+            () => editor?.chain().focus().undo().run(),
+            undefined,
+            !state?.undo,
+        ),
+        tool(
+            'Opnieuw',
+            Redo2,
+            () => editor?.chain().focus().redo().run(),
+            undefined,
+            !state?.redo,
+        ),
+    ];
+    const text = [
+        selected.includes('bold') &&
+            tool(
+                'Vet',
+                Bold,
+                () => editor?.chain().focus().toggleBold().run(),
+                state?.bold,
+            ),
+        selected.includes('italic') &&
+            tool(
+                'Cursief',
+                Italic,
+                () => editor?.chain().focus().toggleItalic().run(),
+                state?.italic,
+            ),
+        selected.includes('underline') &&
+            tool(
+                'Onderstrepen',
+                Underline,
+                () => editor?.chain().focus().toggleUnderline().run(),
+                state?.underline,
+            ),
+    ].filter((item): item is EditorTool => !!item);
+    const lists = [
+        selected.includes('lists') &&
+            tool(
+                'Opsomming',
+                List,
+                () => editor?.chain().focus().toggleBulletList().run(),
+                state?.bulletList,
+            ),
+        selected.includes('lists') &&
+            tool(
+                'Nummering',
+                ListOrdered,
+                () => editor?.chain().focus().toggleOrderedList().run(),
+                state?.orderedList,
+            ),
+        selected.includes('blockquote') &&
+            tool(
+                'Citaat',
+                TextQuote,
+                () => editor?.chain().focus().toggleBlockquote().run(),
+                state?.blockquote,
+            ),
+    ].filter((item): item is EditorTool => !!item);
+    const alignment = selected.includes('alignment')
+        ? (
+              [
+                  ['left', 'Links', AlignLeft, state?.alignLeft],
+                  ['center', 'Midden', AlignCenter, state?.alignCenter],
+                  ['right', 'Rechts', AlignRight, state?.alignRight],
+                  ['justify', 'Uitvullen', AlignJustify, state?.alignJustify],
+              ] as const
+          ).map(([align, title, Icon, pressed]) =>
+              tool(
+                  title,
+                  Icon,
+                  () => editor?.chain().focus().setTextAlign(align).run(),
+                  pressed,
+              ),
+          )
+        : [];
+    const link = tool(
+        'Hyperlink',
+        Link2,
+        () => {
+            setHref(String(editor?.getAttributes('link').href ?? ''));
+            setLinkOpen(!linkOpen);
+        },
+        state?.link,
+    );
+    const insertTable = tool(
+        'Tabel',
+        Table2,
+        () =>
+            editor
+                ?.chain()
+                .focus()
+                .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                .run(),
+        undefined,
+        !!state?.table,
+    );
+    const rule = tool('Scheidingslijn', Minus, () =>
+        editor?.chain().focus().setHorizontalRule().run(),
+    );
+    const insert = [
+        selected.includes('link') && link,
+        selected.includes('table') && insertTable,
+        selected.includes('horizontalRule') && rule,
+    ].filter((item): item is EditorTool => !!item);
+    const advanced = profile === 'advanced';
+    const rows = [
+        table('Rij toevoegen', BetweenHorizontalEnd, 'addRowAfter'),
+        table('Kolom toevoegen', BetweenVerticalEnd, 'addColumnAfter'),
+        ...(advanced
+            ? [
+                  table('Rij verwijderen', Rows3, 'deleteRow'),
+                  table('Kolom verwijderen', Columns3, 'deleteColumn'),
+              ]
+            : []),
+    ];
+    const cells = advanced
+        ? [
+              table('Cellen samenvoegen', TableCellsMerge, 'mergeCells'),
+              table('Cel splitsen', TableCellsSplit, 'splitCell'),
+              table('Koprij', TableProperties, 'toggleHeaderRow'),
+          ]
+        : [];
+    const deleteTable = table('Tabel verwijderen', Trash2, 'deleteTable');
+    const inTable = selected.includes('table') && state?.table;
+    const compact = toolbar === 'compact';
+    const stylePicker = selected.includes('heading') && (
+        <Select
+            value={
+                state?.heading2
+                    ? 'title'
+                    : state?.heading3
+                      ? 'subtitle'
+                      : 'paragraph'
+            }
+            disabled={blocked || !editor}
+            onValueChange={(style) => {
+                if (style === 'paragraph')
+                    editor?.chain().focus().setParagraph().run();
+                else if (style === 'title')
+                    editor?.chain().focus().setHeading({ level: 2 }).run();
+                else if (style === 'subtitle')
+                    editor?.chain().focus().setHeading({ level: 3 }).run();
+            }}
+        >
+            <SelectTrigger
+                aria-label="Tekststijl"
+                className={cn(
+                    'h-9 w-full min-w-0 bg-background text-xs',
+                    compact &&
+                        'w-16 shrink-0 px-2 @max-[28rem]:[&_[data-slot=select-value]>span]:sr-only @min-[28rem]:w-40 @min-[28rem]:px-3 [@media(pointer:coarse)]:data-[size=default]:h-11',
+                )}
+            >
+                <SelectValue />
+            </SelectTrigger>
+            <SelectContent
+                align="start"
+                onCloseAutoFocus={(event) => {
+                    event.preventDefault();
+                    editor?.commands.focus();
+                }}
+            >
+                <SelectItem value="paragraph">
+                    <Pilcrow aria-hidden="true" className="size-4" />
+                    <span>Normale tekst</span>
+                </SelectItem>
+                <SelectItem value="title">
+                    <Heading2 aria-hidden="true" className="size-4" />
+                    <span className="text-base font-semibold">Titel</span>
+                </SelectItem>
+                <SelectItem value="subtitle">
+                    <Heading3 aria-hidden="true" className="size-4" />
+                    <span className="font-medium">Subtitel</span>
+                </SelectItem>
+            </SelectContent>
+        </Select>
+    );
+    const iconButton = (item: EditorTool) => renderTool(item);
     const hasText = selected.some((feature) =>
         ['bold', 'italic', 'underline', 'heading'].includes(feature),
     );
@@ -580,14 +662,30 @@ export function RichTextEditor({
                             aria-label="Tekstopmaak"
                             className="border-b border-border bg-muted/35"
                         >
-                            {profile === 'basic' ? (
+                            {compact ? (
+                                <CompactEditorToolbar
+                                    disabled={blocked || !editor}
+                                    stylePicker={stylePicker}
+                                    groups={[
+                                        text,
+                                        lists,
+                                        insert,
+                                        alignment,
+                                        history,
+                                        ...(inTable
+                                            ? [rows, cells, [deleteTable]]
+                                            : []),
+                                    ]}
+                                    renderButton={iconButton}
+                                />
+                            ) : profile === 'basic' ? (
                                 <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 p-2">
                                     <div
                                         role="group"
                                         aria-label="Geschiedenis"
                                         className="flex gap-0.5 border-r border-border/70 pr-2"
                                     >
-                                        {historyControls}
+                                        {history.map(iconButton)}
                                     </div>
                                     {hasText && (
                                         <div
@@ -595,7 +693,7 @@ export function RichTextEditor({
                                             aria-label="Tekst"
                                             className="flex flex-wrap gap-0.5"
                                         >
-                                            {textControls}
+                                            {text.map(iconButton)}
                                         </div>
                                     )}
                                     {hasParagraph && (
@@ -604,7 +702,7 @@ export function RichTextEditor({
                                             aria-label="Alinea"
                                             className="flex flex-wrap gap-0.5 border-l border-border/70 pl-2"
                                         >
-                                            {listControls}
+                                            {lists.map(iconButton)}
                                         </div>
                                     )}
                                     {selected.includes('link') && (
@@ -613,7 +711,7 @@ export function RichTextEditor({
                                             aria-label="Invoegen"
                                             className="flex border-l border-border/70 pl-2"
                                         >
-                                            {linkControl()}
+                                            {iconButton(link)}
                                         </div>
                                     )}
                                 </div>
@@ -709,7 +807,9 @@ export function RichTextEditor({
                                                         className="order-3 sm:order-1"
                                                     >
                                                         <div className="grid justify-items-center gap-1">
-                                                            {historyControls}
+                                                            {history.map(
+                                                                iconButton,
+                                                            )}
                                                         </div>
                                                     </RibbonGroup>
                                                     {hasText && (
@@ -717,107 +817,11 @@ export function RichTextEditor({
                                                             label="Stijl en tekst"
                                                             className="order-1 w-44 sm:order-2"
                                                         >
-                                                            {selected.includes(
-                                                                'heading',
-                                                            ) && (
-                                                                <Select
-                                                                    value={
-                                                                        state?.heading2
-                                                                            ? 'title'
-                                                                            : state?.heading3
-                                                                              ? 'subtitle'
-                                                                              : 'paragraph'
-                                                                    }
-                                                                    disabled={
-                                                                        blocked ||
-                                                                        !editor
-                                                                    }
-                                                                    onValueChange={(
-                                                                        style,
-                                                                    ) => {
-                                                                        if (
-                                                                            style ===
-                                                                            'paragraph'
-                                                                        )
-                                                                            editor
-                                                                                ?.chain()
-                                                                                .focus()
-                                                                                .setParagraph()
-                                                                                .run();
-                                                                        else if (
-                                                                            style ===
-                                                                            'title'
-                                                                        )
-                                                                            editor
-                                                                                ?.chain()
-                                                                                .focus()
-                                                                                .setHeading(
-                                                                                    {
-                                                                                        level: 2,
-                                                                                    },
-                                                                                )
-                                                                                .run();
-                                                                        else if (
-                                                                            style ===
-                                                                            'subtitle'
-                                                                        )
-                                                                            editor
-                                                                                ?.chain()
-                                                                                .focus()
-                                                                                .setHeading(
-                                                                                    {
-                                                                                        level: 3,
-                                                                                    },
-                                                                                )
-                                                                                .run();
-                                                                    }}
-                                                                >
-                                                                    <SelectTrigger
-                                                                        aria-label="Tekststijl"
-                                                                        className="h-9 w-full min-w-0 bg-background text-xs"
-                                                                    >
-                                                                        <SelectValue />
-                                                                    </SelectTrigger>
-                                                                    <SelectContent
-                                                                        align="start"
-                                                                        onCloseAutoFocus={(
-                                                                            event,
-                                                                        ) => {
-                                                                            event.preventDefault();
-                                                                            editor?.commands.focus();
-                                                                        }}
-                                                                    >
-                                                                        <SelectItem value="paragraph">
-                                                                            <Pilcrow
-                                                                                aria-hidden="true"
-                                                                                className="size-4"
-                                                                            />
-                                                                            Normale
-                                                                            tekst
-                                                                        </SelectItem>
-                                                                        <SelectItem value="title">
-                                                                            <Heading2
-                                                                                aria-hidden="true"
-                                                                                className="size-4"
-                                                                            />
-                                                                            <span className="text-base font-semibold">
-                                                                                Titel
-                                                                            </span>
-                                                                        </SelectItem>
-                                                                        <SelectItem value="subtitle">
-                                                                            <Heading3
-                                                                                aria-hidden="true"
-                                                                                className="size-4"
-                                                                            />
-                                                                            <span className="font-medium">
-                                                                                Subtitel
-                                                                            </span>
-                                                                        </SelectItem>
-                                                                    </SelectContent>
-                                                                </Select>
-                                                            )}
+                                                            {stylePicker}
                                                             <div className="flex flex-wrap items-center gap-1">
-                                                                {textControls}
+                                                                {text.map(
+                                                                    iconButton,
+                                                                )}
                                                             </div>
                                                         </RibbonGroup>
                                                     )}
@@ -827,12 +831,14 @@ export function RichTextEditor({
                                                             className="order-2 sm:order-3"
                                                         >
                                                             <div className="flex items-center gap-1">
-                                                                {listControls}
+                                                                {lists.map(
+                                                                    iconButton,
+                                                                )}
                                                             </div>
                                                             <div className="flex items-center gap-1">
-                                                                {
-                                                                    alignmentControls
-                                                                }
+                                                                {alignment.map(
+                                                                    iconButton,
+                                                                )}
                                                             </div>
                                                         </RibbonGroup>
                                                     )}
@@ -844,24 +850,8 @@ export function RichTextEditor({
                                                         'table',
                                                     ) && (
                                                         <RibbonGroup label="Tabellen">
-                                                            {tool(
-                                                                'Tabel',
-                                                                Table2,
-                                                                () => {
-                                                                    editor
-                                                                        ?.chain()
-                                                                        .focus()
-                                                                        .insertTable(
-                                                                            {
-                                                                                rows: 3,
-                                                                                cols: 3,
-                                                                                withHeaderRow: true,
-                                                                            },
-                                                                        )
-                                                                        .run();
-                                                                },
-                                                                undefined,
-                                                                !!state?.table,
+                                                            {renderTool(
+                                                                insertTable,
                                                                 true,
                                                             )}
                                                         </RibbonGroup>
@@ -870,25 +860,18 @@ export function RichTextEditor({
                                                         'link',
                                                     ) && (
                                                         <RibbonGroup label="Koppelingen">
-                                                            {linkControl(true)}
+                                                            {renderTool(
+                                                                link,
+                                                                true,
+                                                            )}
                                                         </RibbonGroup>
                                                     )}
                                                     {selected.includes(
                                                         'horizontalRule',
                                                     ) && (
                                                         <RibbonGroup label="Elementen">
-                                                            {tool(
-                                                                'Scheidingslijn',
-                                                                Minus,
-                                                                () => {
-                                                                    editor
-                                                                        ?.chain()
-                                                                        .focus()
-                                                                        .setHorizontalRule()
-                                                                        .run();
-                                                                },
-                                                                undefined,
-                                                                false,
+                                                            {renderTool(
+                                                                rule,
                                                                 true,
                                                             )}
                                                         </RibbonGroup>
@@ -900,62 +883,23 @@ export function RichTextEditor({
                                                     <>
                                                         <RibbonGroup label="Rijen en kolommen">
                                                             <div className="grid grid-cols-2 gap-1">
-                                                                {table(
-                                                                    'Rij toevoegen',
-                                                                    BetweenHorizontalEnd,
-                                                                    'addRowAfter',
-                                                                )}
-                                                                {table(
-                                                                    'Kolom toevoegen',
-                                                                    BetweenVerticalEnd,
-                                                                    'addColumnAfter',
-                                                                )}
-                                                                {profile ===
-                                                                    'advanced' && (
-                                                                    <>
-                                                                        {table(
-                                                                            'Rij verwijderen',
-                                                                            Rows3,
-                                                                            'deleteRow',
-                                                                        )}
-                                                                        {table(
-                                                                            'Kolom verwijderen',
-                                                                            Columns3,
-                                                                            'deleteColumn',
-                                                                        )}
-                                                                    </>
+                                                                {rows.map(
+                                                                    iconButton,
                                                                 )}
                                                             </div>
                                                         </RibbonGroup>
-                                                        {profile ===
-                                                            'advanced' && (
+                                                        {advanced && (
                                                             <RibbonGroup label="Cellen">
-                                                                <div className="flex gap-1">
-                                                                    {table(
-                                                                        'Cellen samenvoegen',
-                                                                        TableCellsMerge,
-                                                                        'mergeCells',
-                                                                    )}
-                                                                    {table(
-                                                                        'Cel splitsen',
-                                                                        TableCellsSplit,
-                                                                        'splitCell',
-                                                                    )}
-                                                                </div>
-                                                                <div className="flex gap-1">
-                                                                    {table(
-                                                                        'Koprij',
-                                                                        TableProperties,
-                                                                        'toggleHeaderRow',
+                                                                <div className="grid grid-cols-2 gap-1">
+                                                                    {cells.map(
+                                                                        iconButton,
                                                                     )}
                                                                 </div>
                                                             </RibbonGroup>
                                                         )}
                                                         <RibbonGroup label="Verwijderen">
-                                                            {table(
-                                                                'Tabel verwijderen',
-                                                                Trash2,
-                                                                'deleteTable',
+                                                            {iconButton(
+                                                                deleteTable,
                                                             )}
                                                         </RibbonGroup>
                                                     </>
