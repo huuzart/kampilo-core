@@ -8,12 +8,16 @@ use ReflectionExtension;
 use RuntimeException;
 use SensitiveParameter;
 use Throwable;
+use WeakMap;
 
 final class CombellDatabaseTls
 {
     public const STRICT = 'COMBELL_VERIFY_IDENTITY';
 
     public const MANAGED = 'COMBELL_MANAGED_TLS';
+
+    /** @var WeakMap<PDO, true>|null Fresh connections opened here with mandatory TLS on the registered Core DEV proxy. */
+    private static ?WeakMap $coreDevTls = null;
 
     /** @return array<string,array{string,string,string,string}> */
     private static function profile(string $stage): array
@@ -141,14 +145,18 @@ final class CombellDatabaseTls
     {
         self::assertTarget($app, $origin, $mode, $config);
         $options = self::options($mode, $ca);
+        $managedCoreDev = $app === 'core' && $mode === self::MANAGED
+            && [$origin, $config['host'], $config['database'], $config['username']] === (self::profile('dev')[$app] ?? null);
+
         // A nonempty CA makes mysqlnd require TLS before authentication.
-        if (! self::supportsRequiredTls()
+        if (! self::supportsRequiredTls() || ($managedCoreDev && ! self::pdoUsesMatchingMysqlnd())
             || ! is_string($config['password'] ?? null) || $config['password'] === '') {
             throw new RuntimeException('DATABASE_TLS_CONFIGURATION_REQUIRED');
         }
 
         try {
             $pdo = new PDO(self::dsn($config), (string) $config['username'], $config['password'], $options + [
+                PDO::ATTR_PERSISTENT => false,
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_EMULATE_PREPARES => false,
                 PDO::ATTR_STRINGIFY_FETCHES => false,
@@ -156,6 +164,15 @@ final class CombellDatabaseTls
             ]);
         } catch (Throwable) {
             throw new RuntimeException('DATABASE_TLS_CONNECTION_REFUSED');
+        }
+
+        if ($managedCoreDev) {
+            if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql'
+                || $pdo->getAttribute(PDO::ATTR_PERSISTENT) !== false) {
+                throw new RuntimeException('DATABASE_TLS_ENCRYPTION_REQUIRED');
+            }
+            self::$coreDevTls ??= new WeakMap;
+            self::$coreDevTls[$pdo] = true;
         }
 
         $principal = self::sessionPrincipal($pdo, (string) $config['database'], (string) $config['username']);
@@ -179,15 +196,26 @@ final class CombellDatabaseTls
         }
 
         // mysqlnd can be compiled without TLS independently of PHP's OpenSSL extension.
+        return preg_match('/\bcore SSL\s*(?:=>\s*)?supported\b/', self::extensionInfo('mysqlnd')) === 1;
+    }
+
+    private static function pdoUsesMatchingMysqlnd(): bool
+    {
+        $client = preg_quote('mysqlnd '.PHP_VERSION, '~');
+
+        return preg_match('~\bClient API version\s*(?:=>\s*)?'.$client.'(?=\s|$)~', self::extensionInfo('pdo_mysql')) === 1;
+    }
+
+    private static function extensionInfo(string $extension): string
+    {
         ob_start();
         try {
-            (new ReflectionExtension('mysqlnd'))->info();
+            (new ReflectionExtension($extension))->info();
         } finally {
             $info = (string) ob_get_clean();
         }
-        $info = strip_tags(str_replace('</td>', ' ', $info));
 
-        return preg_match('/\bcore SSL\s*(?:=>\s*)?supported\b/', $info) === 1;
+        return strip_tags(str_replace('</td>', ' ', $info));
     }
 
     public static function assertEncryptedSession(PDO $pdo): void
@@ -198,6 +226,11 @@ final class CombellDatabaseTls
         // Confirm the negotiated channel before using this session for application data.
         $status = $pdo->query("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
         $cipher = $status === false ? false : $status->fetchColumn(1);
+        // The proxy can report its backend's empty status. Only the exact handle for
+        // which we required a fresh mysqlnd TLS handshake may use that evidence.
+        if ($cipher === '' && isset(self::$coreDevTls[$pdo])) {
+            return;
+        }
         if (! is_string($cipher) || trim($cipher) === '') {
             throw new RuntimeException('DATABASE_TLS_ENCRYPTION_REQUIRED');
         }
