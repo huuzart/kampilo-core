@@ -13,13 +13,16 @@ const stubs = {
     '@kampilo/ui': { EmptyState: ({ title }) => React.createElement('h2', null, title) },
     'lucide-react': { ArrowUpRight: icon('arrow'), Boxes: icon('generic'), NotebookPen: icon('notes') },
 };
-const component = readFileSync(new URL('../../apps/core/resources/js/components/app-launcher-grid.tsx', import.meta.url), 'utf8');
-const { outputText } = ts.transpileModule(component, {
-    compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-});
-const module = { exports: {} };
-new Function('require', 'module', 'exports', outputText)((name) => stubs[name] ?? require(name), module, module.exports);
-const { AppLauncherGrid } = module.exports;
+function loadComponent(file) {
+    const component = readFileSync(new URL('../../apps/core/resources/js/components/' + file, import.meta.url), 'utf8');
+    const { outputText } = ts.transpileModule(component, {
+        compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    });
+    const module = { exports: {} };
+    new Function('require', 'module', 'exports', outputText)((name) => stubs[name] ?? require(name), module, module.exports);
+    return module.exports;
+}
+const { AppLauncherGrid } = loadComponent('app-launcher-grid.tsx');
 const render = (apps) => renderToStaticMarkup(React.createElement(AppLauncherGrid, { apps }));
 
 test('the app grid preserves navigation and has a fallback icon', () => {
@@ -37,6 +40,25 @@ test('the app grid shows an empty state without links when there are no apps', (
     const markup = render([]);
     assert.match(markup, /Je apps verschijnen hier/u);
     assert.doesNotMatch(markup, /<a\b/u);
+});
+
+test('the app launcher and app pages omit the duplicate top row while other sections remain accessible', () => {
+    const { OrganisationSectionLinks } = loadComponent('organisation-sections.tsx');
+    const navigation = [
+        { block: 'apps', kind: 'section', section: 'launcher', title: 'Overzicht', href: '/app-launcher' },
+        { block: 'apps', kind: 'app', section: 'memo', title: 'Memo', href: '/notes' },
+        { block: 'apps', kind: 'app', section: 'kompas', title: 'Kompas', href: '/projects' },
+        { block: 'users', kind: 'section', section: 'overview', title: 'Contacten', href: '/contacts' },
+        { block: 'settings', kind: 'section', section: 'overview', title: 'Overzicht', href: '/settings' },
+    ];
+    const links = (block, section) => renderToStaticMarkup(
+        React.createElement(OrganisationSectionLinks, { navigation, active: { block, section } }),
+    );
+    for (const section of ['launcher', 'memo', 'kompas', null]) {
+        assert.equal(links('apps', section), '');
+    }
+    assert.match(links('users', 'overview'), /href="\/contacts"/u);
+    assert.match(links('settings', 'overview'), /href="\/settings"/u);
 });
 
 function trailModule() {

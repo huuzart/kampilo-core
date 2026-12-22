@@ -11,16 +11,14 @@ export function OrganisationSectionLinks({
     navigation: RegisteredNavigation[];
     active: NavigationSection;
 }) {
+    if (active.block === 'apps') return null;
+
     const items = navigation.filter(
-        (item) =>
-            item.block === active.block &&
-            (item.kind === 'section' ||
-                (active.block === 'apps' && item.kind === 'app')),
+        (item) => item.block === active.block && item.kind === 'section',
     );
     if (items.length === 0) return null;
     const labels = {
         dashboard: 'Dashboard',
-        apps: 'Apps',
         users: 'Connect',
         settings: 'Instellingen',
         notifications: 'Meldingen',
