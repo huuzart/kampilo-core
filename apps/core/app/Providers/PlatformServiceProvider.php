@@ -16,6 +16,7 @@ use App\Notifications\BoundedMailSender;
 use App\Notifications\NotificationMailSender;
 use App\Notifications\RegisteredNotifications;
 use App\Security\AccessPolicy;
+use App\Security\AuthenticationEvents;
 use App\Security\CentralPermissionRegistry;
 use App\Security\CentralRolePresetRegistry;
 use App\Security\CorePermissions;
@@ -92,6 +93,7 @@ class PlatformServiceProvider extends ServiceProvider
         $this->callAfterResolving(HttpKernelContract::class, function (Kernel $kernel): void {
             $kernel->appendMiddlewareToGroup('web', ProtectMfaConfiguration::class);
         });
+        AuthenticationEvents::register();
         InvitationStatusRegistration::register($this->app->make(NotificationRegistry::class));
         Sanctum::usePersonalAccessTokenModel(CoreAccessToken::class);
         RateLimiter::for('core-api', fn (Request $request) => Limit::perMinute(120)->by(hash('sha256', $request->bearerToken() ?? (string) $request->ip())));

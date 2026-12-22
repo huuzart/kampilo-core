@@ -2,6 +2,7 @@
 
 namespace App\Http\Responses;
 
+use App\Security\AuthenticationEvents;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Password;
@@ -26,6 +27,8 @@ class PasswordResetLinkResponse implements FailedPasswordResetLinkRequestRespons
     public function toResponse($request): JsonResponse|RedirectResponse
     {
         // User-selected public feedback exposes only account status, never tenant memberships.
+        AuthenticationEvents::mark($this->status === Password::RESET_THROTTLED ? 'throttled' : 'requested');
+
         return $request->wantsJson()
             ? response()->json(['message' => $this->message()])
             : back()->with('status', $this->message());

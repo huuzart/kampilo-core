@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\AppAccessLocation;
 use App\Http\ProjectRoleConfirmation;
 use App\Models\User;
+use App\Security\AuthenticationEvents;
 use App\Security\PrivilegedMfa;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
@@ -69,6 +70,7 @@ final class ConfirmPrivilegedMfaController extends Controller
         $return = $this->returnPath($projectRoleReturn ?? $request->session()->pull('core.mfa_return'), $request);
         $request->session()->regenerate(true);
         app(PrivilegedMfa::class)->record($request, $user);
+        AuthenticationEvents::mark('success', $user);
 
         return redirect($return)->with('appAccessStatus', AppAccessLocation::allowed($return) === null ? null : 'confirm');
     }
@@ -95,6 +97,8 @@ final class ConfirmPrivilegedMfaController extends Controller
 
     private function invalidCode(): ValidationException
     {
+        AuthenticationEvents::mark('failed');
+
         return ValidationException::withMessages(['code' => 'Deze code is ongeldig of al gebruikt. Probeer de volgende code uit je authenticator.']);
     }
 }

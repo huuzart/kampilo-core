@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use App\Security\AccountAttemptLimits;
+use App\Security\AuthenticationEvents;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,7 @@ final class ProgressiveAccountThrottle
             abort(503, 'account_limit_unavailable');
         }
         if ($seconds > 0) {
+            AuthenticationEvents::mark('throttled');
             $text = 'Te veel pogingen. Probeer opnieuw over '.(int) ceil($seconds / 60).' minuut/minuten.';
 
             return $request->expectsJson() ? response()->json(['message' => $text, 'retry_after' => $seconds], 429, ['Retry-After' => (string) $seconds]) : redirect()->back()->withErrors(['email' => $text])->withHeaders(['Retry-After' => (string) $seconds]);

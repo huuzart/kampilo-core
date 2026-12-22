@@ -53,6 +53,7 @@ return [
     'mailers' => [
         'kampilo_account_verification' => $identityProfile('kampilo_account_verification'),
         'kampilo_password_reset' => $identityProfile('kampilo_password_reset'),
+        'kampilo_security_alert' => $identityProfile('kampilo_security_alert'),
 
         // This owned-recipient proof never changes the default framework mailer.
         'kampilo_welcome_test' => $identityProfile('kampilo_welcome_test'),
