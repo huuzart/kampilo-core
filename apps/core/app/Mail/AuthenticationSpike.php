@@ -22,9 +22,10 @@ final class AuthenticationSpike extends Mailable
     public function environmentLabel(): string
     {
         // APP_ENV is also production on hosted DEV. Never use a request Host header.
-        return match (rtrim((string) config('app.url'), '/')) {
-            'https://dev.kampilo.be' => 'Core DEV',
-            'https://kampilo.be' => 'Core productie',
+        return match (config('security_alerts.environment')) {
+            'dev' => 'Core DEV',
+            'production' => 'Core productie',
+            'staging' => 'Core staging',
             default => app()->environment('testing') ? 'Core test' : 'Core · omgeving onbekend',
         };
     }

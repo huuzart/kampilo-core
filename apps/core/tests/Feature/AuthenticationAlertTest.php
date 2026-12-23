@@ -37,11 +37,11 @@ final class AuthenticationAlertTest extends TestCase
 
     public function test_alert_subject_and_message_show_the_configured_installation_not_the_request_host(): void
     {
-        config(['app.url' => 'https://dev.kampilo.be/']);
+        config(['security_alerts.environment' => 'dev']);
         $mail = new AuthenticationSpike(10, 4, 6, 2, 1, '2026-01-01 10:00:00', '2026-01-01 10:05:00');
         $this->assertStringContainsString('Core DEV', $mail->envelope()->subject);
         $this->assertStringContainsString('Core DEV', $mail->render());
-        config(['app.url' => 'https://other.invalid']);
+        config(['security_alerts.environment' => 'other.invalid']);
         $this->assertStringNotContainsString('Core DEV', $mail->envelope()->subject);
         $this->assertStringNotContainsString('other.invalid', $mail->render());
     }

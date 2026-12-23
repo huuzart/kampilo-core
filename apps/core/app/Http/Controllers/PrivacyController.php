@@ -24,7 +24,7 @@ final class PrivacyController
 
         // Only operator-supplied public details. Never infer contact from a signed-in user or SMTP settings.
         return Inertia::render($component, ['legal' => [
-            'retention' => config('app.url') === 'https://dev.kampilo.be' && config('access_audit.enabled') === true
+            'retention' => config('security_alerts.environment') === 'dev' && config('access_audit.enabled') === true
                 && config('access_audit.prune_approved') === true && (string) config('access_audit.retention_days') === '90',
             'operator' => is_string($operator) && trim($operator) !== '' ? trim($operator) : 'huuzart',
             'address' => is_string($address = config('privacy.address')) && strlen($address) <= 250 ? trim($address) : null,
