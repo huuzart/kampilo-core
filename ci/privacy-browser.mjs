@@ -40,6 +40,11 @@ try {
         await visit('/login');
         await page.locator('[aria-label="Cookiekeuze"]').waitFor();
         await fits('banner');
+        // Autofocus must not scroll the first-visit notice out of view.
+        const firstChoice = await page.locator('[aria-label="Cookiekeuze"]').boundingBox();
+        assert.ok(firstChoice && firstChoice.y >= 0 && firstChoice.y + firstChoice.height <= page.viewportSize().height,
+            'First visit must show both cookie actions without scrolling at ' + width);
+        assert.equal(await page.evaluate(() => document.activeElement?.id === 'email'), false);
         await capture('keuze');
         await press(button('Donker'));
         assert.equal(await page.evaluate(() => localStorage.getItem('appearance')), null);
@@ -70,6 +75,9 @@ try {
         await press(button('Voorkeuren toestaan'));
         await dialog.waitFor({state:'hidden'});
         await visit('/login');
+        assert.equal(await page.locator('[aria-label="Cookiekeuze"]').count(), 0);
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'email');
+        await fits('login after choice');
         await press(button('Donker'));
         await page.reload();
         await button('Donker').waitFor();

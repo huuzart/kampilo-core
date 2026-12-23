@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { getCookieChoice } from '@/lib/cookie-preferences';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
@@ -35,7 +36,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     type="email"
                                     name="email"
                                     required
-                                    autoFocus
+                                    autoFocus={getCookieChoice() !== null}
                                     autoComplete="email"
                                     placeholder="naam@voorbeeld.be"
                                 />
@@ -43,12 +44,12 @@ export default function Login({ status, canResetPassword }: Props) {
                             </div>
 
                             <div className="grid gap-2">
-                                <div className="flex items-center">
+                                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                                     <Label htmlFor="password">Wachtwoord</Label>
                                     {canResetPassword && (
                                         <TextLink
                                             href={request()}
-                                            className="ml-auto text-sm"
+                                            className="text-sm"
                                         >
                                             Wachtwoord vergeten?
                                         </TextLink>
