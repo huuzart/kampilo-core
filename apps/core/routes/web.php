@@ -6,6 +6,10 @@ use App\Http\Controllers\PrivacyController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DemoRequestController::class, 'index'])->name('home');
+Route::middleware('kampilo.web')->get('/organisations/{organisation}/audit', [\App\Http\Controllers\AuditController::class, 'page'])
+    ->whereUuid('organisation')->name('audit.web.page');
+Route::middleware('kampilo.web')->post('/organisations/{organisation}/audit', \App\Http\Controllers\AuditController::class)
+    ->whereUuid('organisation')->name('audit.web.index');
 Route::get('/privacy', [PrivacyController::class, 'privacy'])->name('privacy');
 Route::get('/cookies', [PrivacyController::class, 'cookies'])->name('cookies');
 Route::redirect('/gdpr', '/privacy');

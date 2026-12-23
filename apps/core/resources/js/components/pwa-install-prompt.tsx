@@ -10,7 +10,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { allowsPreferences, subscribeCookieChoice } from '@/lib/cookie-preferences';
+import { allowsInstall, subscribeCookieChoice } from '@/lib/cookie-preferences';
 import { Label } from '@/components/ui/label';
 import {
     deferPwaPrompt,
@@ -22,7 +22,7 @@ import {
 
 export default function PwaInstallPrompt() {
     const state = usePwaInstall();
-    const enabled = useSyncExternalStore(subscribeCookieChoice, allowsPreferences, () => false);
+    const enabled = useSyncExternalStore(subscribeCookieChoice, allowsInstall, () => false);
     const [open, setOpen] = useState(false);
     const [neverShow, setNeverShow] = useState(false);
     const [savingFailed, setSavingFailed] = useState(false);
@@ -44,7 +44,7 @@ export default function PwaInstallPrompt() {
             return;
         }
         const timer = window.setTimeout(() => {
-            if (!allowsPreferences()) return;
+            if (!allowsInstall()) return;
             markPwaPromptShown();
             setOpen(true);
         }, 15000);

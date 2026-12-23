@@ -70,7 +70,11 @@ final class OrganisationSettings
                 $this->card('domains', 'Domeinen & koppelingen', 'Webadressen en gecontroleerde verbindingen.', 'domains', $this->allows($context, 'core.domains.manage') ? 'available' : 'open', ['domeinen', 'webadres', 'koppelingen'], $actions([
                     $this->action($context, 'core.domains.manage', 'Domeinen beheren', $base.'/domains'),
                 ])),
-                $this->card('audit', 'Audit & beveiliging', 'Aanmeldingen, wijzigingen en beveiligingsstatus.', 'audit', 'open', ['audit', 'beveiliging', 'aanmeldingen', 'wijzigingen'], []),
+                ...(\App\Security\AccessAudit::canReview($context) ? [
+                    $this->card('audit', 'Auditlog', 'Controleer wijzigingen en toegang binnen deze organisatie.', 'audit', 'available', ['audit', 'beveiliging', 'wijzigingen'], [
+                        ['label' => 'Auditlog bekijken', 'href' => $base.'/audit'],
+                    ]),
+                ] : []),
             ],
         ];
     }

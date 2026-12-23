@@ -94,6 +94,11 @@ class PlatformServiceProvider extends ServiceProvider
             $kernel->appendMiddlewareToGroup('web', ProtectMfaConfiguration::class);
         });
         AuthenticationEvents::register();
+        Event::listen(Logout::class, static function (Logout $event): void {
+            if ($event->user instanceof \App\Models\User) {
+                request()->attributes->set('kampilo.audit_actor', $event->user->getKey());
+            }
+        });
         InvitationStatusRegistration::register($this->app->make(NotificationRegistry::class));
         Sanctum::usePersonalAccessTokenModel(CoreAccessToken::class);
         RateLimiter::for('core-api', fn (Request $request) => Limit::perMinute(120)->by(hash('sha256', $request->bearerToken() ?? (string) $request->ip())));

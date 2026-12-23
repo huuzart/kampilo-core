@@ -32,6 +32,7 @@ class RequirePrivilegedMfa
             $proof = $token === null ? null : DB::table('api_clients')->where('id', $token->api_client_id)->first();
             abort_unless($actor->hasEnabledTwoFactorAuthentication() && $proof !== null && $proof->mfa_verified_until !== null && now()->lt($proof->mfa_verified_until) && now()->addMinutes(15)->gte($proof->mfa_verified_until) && is_string($proof->mfa_configuration_digest) && hash_equals(app(PrivilegedMfa::class)->configuration($actor), $proof->mfa_configuration_digest), 403, 'recent_mfa_required');
         } elseif (! app(PrivilegedMfa::class)->verified($request, $actor)) {
+            $request->attributes->set('kampilo.audit_mfa_required', true);
             if (! $request->is('api/*') && ! $request->expectsJson() && $request->routeIs('domains.store', 'domains.verify', 'domains.destroy', 'catalog.web.*')) {
                 $error = ValidationException::withMessages(['mfa' => 'Deze handeling is niet uitgevoerd. Bevestig je MFA opnieuw om verder te gaan; je invoer blijft bewaard.']);
                 if ($request->routeIs('catalog.web.*')) {

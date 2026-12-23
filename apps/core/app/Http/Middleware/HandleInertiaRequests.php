@@ -56,7 +56,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user() instanceof User ? [...$request->user()->only(['id', 'name', 'first_name', 'email', 'email_verified_at', 'profile_incomplete']), 'identityConfirmed' => $request->user()->hasConfirmedIdentity()] : null,
             ],
-            'sidebarOpen' => $request->cookie('kampilo_choice') !== 'v1.preferences' || $request->cookie('sidebar_state') !== 'false',
+            'sidebarOpen' => ! in_array($request->cookie('kampilo_choice'), ['v1.preferences', 'v1.d', 'v1.dn', 'v1.di'], true) || $request->cookie('sidebar_state') !== 'false',
         ];
     }
 }

@@ -16,7 +16,7 @@ class HandleAppearance
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $appearance = $request->cookie('kampilo_choice') === 'v1.preferences' ? $request->cookie('appearance') : null;
+        $appearance = in_array($request->cookie('kampilo_choice'), ['v1.preferences', 'v1.d', 'v1.dn', 'v1.di'], true) ? $request->cookie('appearance') : null;
         View::share('appearance', in_array($appearance, ['light', 'dark'], true) ? $appearance : 'system');
 
         return $next($request);

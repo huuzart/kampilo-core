@@ -60,8 +60,8 @@ final class PrivacyPagesTest extends TestCase
     public function test_the_server_ignores_saved_display_values_without_a_current_opt_in(): void
     {
         $this->withUnencryptedCookies(['appearance' => 'dark', 'sidebar_state' => 'false']);
-        foreach (['', 'v1.essential', 'true', 'v0.preferences', 'v1.preferences'] as $choice) {
-            $allowed = $choice === 'v1.preferences';
+        foreach (['', 'v1.essential', 'true', 'v0.preferences', 'v1.d', 'v1.di', 'v1.n', 'v1.ni', 'v1.preferences'] as $choice) {
+            $allowed = in_array($choice, ['v1.d', 'v1.di', 'v1.preferences'], true);
             $response = $this->withUnencryptedCookie('kampilo_choice', $choice)->get('/cookies');
             $response->assertOk()->assertInertia(fn (Assert $view) => $view->where('sidebarOpen', ! $allowed));
             $response->assertSee("const appearance = '".($allowed ? 'dark' : 'system')."';", false);

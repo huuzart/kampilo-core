@@ -5,7 +5,7 @@ import {
     Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog';
 import {
-    allowsPreferences, getCookieChoice, setCookieChoice, subscribeCookieChoice, type CookieChoice,
+    getCookieChoice, includesPurpose, isTemporary, selectedChoice, setCookieChoice, subscribeCookieChoice, type CookieChoice,
 } from '@/lib/cookie-preferences';
 
 const linkClass = 'inline-flex min-h-11 items-center rounded-sm font-medium text-primary-text underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
@@ -40,6 +40,31 @@ function Choices({ onChoice }: { onChoice: (choice: CookieChoice) => void }) {
 const explanation = 'Kampilo gebruikt noodzakelijke cookies om veilig aan te melden en formulieren te beveiligen. Met jouw toestemming onthouden we ook je weergave, eerdere stappen en keuzes voor installatiehulp op dit toestel.';
 const temporary = 'Je browser kon de keuze niet opslaan. We gebruiken nu alleen noodzakelijke opslag. Bij een volgend bezoek krijg je de vraag opnieuw.';
 
+function PurposeOptions({ initial, save }: { initial: CookieChoice | null; save: (choice: CookieChoice) => void }) {
+    const [display, setDisplay] = useState(includesPurpose(initial, 'd'));
+    const [trail, setTrail] = useState(includesPurpose(initial, 'n'));
+    const [install, setInstall] = useState(includesPurpose(initial, 'i'));
+    return (
+        <details className="min-w-0 text-sm">
+            <summary className="cursor-pointer rounded-sm py-3 font-semibold text-primary-text underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">Per doel kiezen</summary>
+            <fieldset className="mb-2 rounded-lg border p-3">
+                <legend className="px-1 font-semibold">Wat mag Kampilo onthouden?</legend>
+                {([
+                    ['Weergave en zijbalk', display, setDisplay],
+                    ['Eerdere stappen in dit tabblad', trail, setTrail],
+                    ['Voorkeuren voor installatiehulp', install, setInstall],
+                ] as const).map(([label, checked, onChange]) => (
+                    <label className="flex min-h-11 cursor-pointer items-center gap-3" key={label}>
+                        <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={checked} onChange={event => onChange(event.target.checked)} />
+                        {label}
+                    </label>
+                ))}
+                <Button type="button" className="mt-1 min-h-11" onClick={() => save(selectedChoice(display, trail, install))}>Selectie bewaren</Button>
+            </fieldset>
+        </details>
+    );
+}
+
 export function CookieBanner() {
     const choice = useSyncExternalStore(subscribeCookieChoice, getCookieChoice, () => null);
     const [feedback, setFeedback] = useState('');
@@ -66,6 +91,7 @@ export function CookieBanner() {
                                 Je keuze geldt 180 dagen. Je kunt die altijd wijzigen.
                             </p>
                             <DetailsLinks />
+                            <PurposeOptions initial={null} save={choose} />
                         </div>
                         <Choices onChoice={choose} />
                     </div>
@@ -91,7 +117,7 @@ export function CookieSettingsButton() {
         }
         setMessage(next === 'essential'
             ? 'Alleen noodzakelijke opslag is actief. Kampilo gebruikt de opgeslagen voorkeuren niet meer.'
-            : 'Je voorkeuren mogen op dit toestel worden bewaard.');
+            : 'De gekozen voorkeuren mogen op dit toestel worden bewaard.');
         setOpen(false);
     }
 
@@ -109,12 +135,13 @@ export function CookieSettingsButton() {
                 <DialogTitle className="pr-8">Cookiekeuze wijzigen</DialogTitle>
                 <DialogDescription className="leading-relaxed">{explanation}</DialogDescription>
                 <p className="text-sm">
-                    {choice === 'preferences' && allowsPreferences() && !blocked
+                    {choice !== null && choice !== 'essential' && !isTemporary() && !blocked
                         ? 'Je hebt voorkeuren toegestaan. Kies Alleen noodzakelijk om ze te wissen. Je blijft aangemeld.'
                         : 'Nu is alleen noodzakelijke opslag actief. Je kunt Kampilo zo blijven gebruiken.'}
                 </p>
                 <p className="text-sm text-muted-foreground">We bewaren je keuze 180 dagen in deze browser.</p>
                 <DetailsLinks />
+                <PurposeOptions key={choice ?? 'empty'} initial={choice} save={change} />
                 <Choices onChoice={change} />
                 {blocked && <p role="alert" className="text-sm">{temporary}</p>}
             </DialogContent>

@@ -29,6 +29,8 @@ class OrganisationApiContext
         abort_unless($client !== null && $client->status === 'active' && (int) $client->user_id === $actor->id
                 && (int) $client->account_auth_version === $actor->api_auth_version
             && $client->expires_at !== null && now()->lt($client->expires_at), 401);
+        $request->attributes->set('kampilo.audit_actor', $actor->id);
+        $request->attributes->set('kampilo.api_client', $client->id);
         $organisation = app(OrganisationAccess::class)->resolve($actor, $id);
         $request->setUserResolver(fn () => $actor);
         $request->attributes->set('kampilo.context', new ExecutionContext($actor->id, $id, (string) Str::uuid(), (int) $token->id));

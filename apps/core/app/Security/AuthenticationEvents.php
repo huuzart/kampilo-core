@@ -43,6 +43,12 @@ final class AuthenticationEvents
                 self::finish($event);
             } catch (Throwable) {
                 // A failed observation must never change a login response or log request/SQL details.
+                try {
+                    // Outside the database and mail service. Store only a failure time.
+                    @touch(storage_path('framework/kampilo-authentication-unavailable'));
+                } catch (Throwable) {
+                    // Authentication must still complete if storage is unavailable.
+                }
                 error_log('KAMPILO_AUTHENTICATION_LOG_UNAVAILABLE');
             }
         });

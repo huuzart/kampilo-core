@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="nl">
 <body>
+<p>Omgeving <strong>{{ $environmentLabel }}</strong></p>
 <h1>Ongewoon veel aanmeldpogingen</h1>
 <p>In vijf minuten telde Kampilo <strong>{{ $attempts }} mislukte of geblokkeerde pogingen</strong> op deze installatie.</p>
 <p>Van {{ $fromUtc }} tot {{ $untilUtc }} UTC.</p>

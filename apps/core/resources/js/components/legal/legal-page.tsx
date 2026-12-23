@@ -7,6 +7,8 @@ import type { ReactNode } from 'react';
 export type LegalProps = {
     legal: {
         operator: string;
+        address: string | null;
+        retention: boolean;
         contact: string | null;
         sessionMinutes: number;
         closeOnExit: boolean;

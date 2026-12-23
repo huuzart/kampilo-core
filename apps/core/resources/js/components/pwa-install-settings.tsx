@@ -1,6 +1,6 @@
 import { Download, RotateCcw } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
-import { allowsPreferences, subscribeCookieChoice } from '@/lib/cookie-preferences';
+import { allowsInstall, subscribeCookieChoice } from '@/lib/cookie-preferences';
 import { Button } from '@/components/ui/button';
 import {
     requestPwaInstallation,
@@ -10,7 +10,7 @@ import {
 
 export default function PwaInstallSettings() {
     const state = usePwaInstall();
-    const enabled = useSyncExternalStore(subscribeCookieChoice, allowsPreferences, () => false);
+    const enabled = useSyncExternalStore(subscribeCookieChoice, allowsInstall, () => false);
     const [message, setMessage] = useState<string | null>(null);
     const [installing, setInstalling] = useState(false);
 

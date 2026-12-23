@@ -11,6 +11,8 @@ const icon = (name) => () => React.createElement('span', { 'data-icon': name });
 // These regression tests cover restored settings after opting in.
 const optedIn = {
     allowsPreferences: () => true,
+    allowsNavigation: () => true,
+    allowsInstall: () => true,
     subscribeCookieChoice: () => () => {},
 };
 const stubs = {

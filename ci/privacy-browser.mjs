@@ -97,6 +97,18 @@ try {
         await trigger.waitFor();
         assert.equal(await page.evaluate(() => document.documentElement.dataset.palette), 'campfire');
         assert.equal(await page.locator('[aria-label="Cookiekeuze"]').count(), 0);
+        await press(trigger);
+        await press(dialog.getByText('Per doel kiezen', { exact: true }));
+        await press(dialog.getByRole('checkbox', { name: 'Eerdere stappen in dit tabblad' }));
+        await fits('consent purposes');
+        await press(button('Selectie bewaren'));
+        await dialog.waitFor({state:'hidden'});
+        assert.equal((await context.cookies()).find(c => c.name === 'kampilo_choice')?.value, 'v1.n');
+        await page.reload();
+        await page.getByText('Je geeft toestemming voor eerdere stappen', {exact:true}).waitFor();
+        await press(trigger);
+        await press(button('Alleen noodzakelijk'));
+        await dialog.waitFor({state:'hidden'});
         assert.deepEqual(errors, []);
         console.log('Privacy and cookie choices passed at ' + width + 'px, ' + (mobile ? 'touch' : 'mouse') + ' and keyboard');
         await context.close();

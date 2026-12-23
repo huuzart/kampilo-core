@@ -33,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(CanonicalHost::class);
         $middleware->append(PrivateResponses::class);
+        $middleware->append(\App\Http\Middleware\AuditResponses::class);
         $middleware->prependToPriorityList(StartSession::class, PreSchemaBootstrap::class);
         $middleware->group('kampilo.web', ['web', 'auth', 'identity.ready', OrganisationWebContext::class]);
         $middleware->group('kampilo.api', ['api', TenantHostContext::class, OrganisationApiContext::class, 'throttle:core-api']);

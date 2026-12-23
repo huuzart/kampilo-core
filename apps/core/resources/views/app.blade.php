@@ -18,7 +18,7 @@
                 try {
                     const choices = document.cookie.split(';').map(part => part.trim())
                         .filter(part => part.startsWith('kampilo_choice='));
-                    const saved = choices.length === 1 && choices[0] === 'kampilo_choice=v1.preferences'
+                    const saved = choices.length === 1 && ['kampilo_choice=v1.preferences', 'kampilo_choice=v1.d', 'kampilo_choice=v1.dn', 'kampilo_choice=v1.di'].includes(choices[0])
                         ? localStorage.getItem('kampilo.palette')
                         : null;
                     const palette = saved === 'forest' ? 'gone-fishin' : saved === 'coast' ? 'seaside' : saved;

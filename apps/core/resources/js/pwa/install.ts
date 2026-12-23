@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { allowsPreferences, subscribeCookieChoice } from '@/lib/cookie-preferences';
+import { allowsInstall, subscribeCookieChoice } from '@/lib/cookie-preferences';
 
 const SUPPRESSED_KEY = 'kampilo:pwa-install:v1:suppressed';
 const NEXT_ELIGIBLE_KEY = 'kampilo:pwa-install:v1:next-eligible-at';
@@ -28,7 +28,7 @@ let cachedSnapshotKey = '';
 let cachedSnapshot: PwaInstallSnapshot | null = null;
 
 function storageGet(storage: () => Storage, key: string): string | null {
-    if (!allowsPreferences()) return null;
+    if (!allowsInstall()) return null;
     try {
         return storage().getItem(key);
     } catch {
@@ -41,7 +41,7 @@ function storageSet(
     key: string,
     value: string,
 ): boolean {
-    if (!allowsPreferences()) return false;
+    if (!allowsInstall()) return false;
     try {
         storage().setItem(key, value);
         return true;
@@ -51,7 +51,7 @@ function storageSet(
 }
 
 function storageRemove(storage: () => Storage, key: string): void {
-    if (!allowsPreferences()) return;
+    if (!allowsInstall()) return;
     try {
         storage().removeItem(key);
     } catch {
@@ -120,7 +120,7 @@ export function getPwaInstallSnapshot(): PwaInstallSnapshot {
               : isIos()
                 ? 'ios'
                 : 'unsupported',
-        suppressed: !allowsPreferences() || storageGet(() => localStorage, SUPPRESSED_KEY) === 'true',
+        suppressed: !allowsInstall() || storageGet(() => localStorage, SUPPRESSED_KEY) === 'true',
         coolingDown: Number.isFinite(nextEligible) && nextEligible > Date.now(),
         shownThisSession:
             storageGet(() => sessionStorage, SESSION_SHOWN_KEY) === 'true',

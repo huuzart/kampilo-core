@@ -1,5 +1,5 @@
 import type { AppWorkspace } from '@/components/app-workspace-menu';
-import { allowsPreferences } from '@/lib/cookie-preferences';
+import { allowsNavigation } from '@/lib/cookie-preferences';
 import type { RegisteredNavigation } from './organisation-navigation';
 
 export type Step = { title: string; href: string; storedTitle?: string };
@@ -90,13 +90,13 @@ let reset = false;
 export function resetTrail() {
     current = undefined;
     reset = true;
-    if (!allowsPreferences()) return;
+    if (!allowsNavigation()) return;
     try { sessionStorage.removeItem(key); } catch { /* Storage is optional. */ }
 }
 
 function read(scope: TrailScope) {
     try {
-        const state: Snapshot | null = current ?? (allowsPreferences()
+        const state: Snapshot | null = current ?? (allowsNavigation()
             ? JSON.parse(sessionStorage.getItem(key) ?? 'null')
             : null);
         if (state?.scope.user === scope.user && state.scope.organisation === scope.organisation &&
@@ -115,7 +115,7 @@ export function visit(scope: TrailScope, direct: Step[]) {
     const items = reset || previous.length ? follow(previous, last) : steps;
     reset = false;
     current = { scope, items };
-    if (!allowsPreferences()) return items;
+    if (!allowsNavigation()) return items;
     // Persist only generic labels and non-personal filters. Contact names and tab titles
     // are rendered by the authorised contact page, never stored in the navigation history.
     const safe = items.map(({ title, href, storedTitle }) => {
@@ -132,7 +132,7 @@ export function visit(scope: TrailScope, direct: Step[]) {
 
 // Hand off only the scoped trail to an explicitly marked internal link. Never expose an opener.
 export function openTrailTab(event: MouseEvent) {
-    if (!allowsPreferences()) return;
+    if (!allowsNavigation()) return;
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
         event.altKey || event.shiftKey || !current || !(event.target instanceof Element)) return;
     const link = event.target.closest<HTMLAnchorElement>('a[data-keep-trail][target="_blank"]');

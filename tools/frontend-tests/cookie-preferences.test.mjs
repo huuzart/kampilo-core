@@ -80,6 +80,29 @@ test('only an exact supported choice enables storage, on this host and for 180 d
     }
 });
 
+test('each optional purpose is independent and revoking just one preserves the rest', t => {
+    const { choices, window } = browser(t);
+    const { sessionStorage, localStorage } = window;
+    for (let mask = 0; mask < 8; mask++) {
+        const flags = [1, 2, 4].map(bit => Boolean(mask & bit));
+        const value = choices.selectedChoice(...flags);
+        assert.equal(choices.setCookieChoice(value), true);
+        assert.deepEqual([choices.allowsPreferences(), choices.allowsNavigation(), choices.allowsInstall()], flags);
+    }
+    localStorage.setItem('appearance', 'dark');
+    localStorage.setItem('kampilo:pwa-install:v1:suppressed', 'true');
+    sessionStorage.setItem('kampilo.navigation.v1', 'trail');
+    choices.setCookieChoice('dn');
+    assert.equal(localStorage.getItem('appearance'), 'dark');
+    assert.equal(localStorage.getItem('kampilo:pwa-install:v1:suppressed'), null);
+    assert.equal(sessionStorage.getItem('kampilo.navigation.v1'), 'trail');
+    choices.setCookieChoice('n');
+    assert.equal(localStorage.getItem('appearance'), null);
+    assert.equal(sessionStorage.getItem('kampilo.navigation.v1'), 'trail');
+    choices.setCookieChoice('essential');
+    assert.equal(sessionStorage.getItem('kampilo.navigation.v1'), null);
+});
+
 test('theme, navigation and installation help avoid optional storage until opt-in and after withdrawal', t => {
     const { choices, window, document, fromApp } = browser(t);
     const { localStorage, sessionStorage } = window;

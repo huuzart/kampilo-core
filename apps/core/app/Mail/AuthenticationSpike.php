@@ -19,13 +19,23 @@ final class AuthenticationSpike extends Mailable
         public readonly string $untilUtc,
     ) {}
 
+    public function environmentLabel(): string
+    {
+        // APP_ENV is also production on hosted DEV. Never use a request Host header.
+        return match (rtrim((string) config('app.url'), '/')) {
+            'https://dev.kampilo.be' => 'Core DEV',
+            'https://kampilo.be' => 'Core productie',
+            default => app()->environment('testing') ? 'Core test' : 'Core · omgeving onbekend',
+        };
+    }
+
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Kampilo · Ongewoon veel aanmeldpogingen');
+        return new Envelope(subject: 'Kampilo · '.$this->environmentLabel().' · Ongewoon veel aanmeldpogingen');
     }
 
     public function content(): Content
     {
-        return new Content(view: 'mail.authentication-spike');
+        return new Content(view: 'mail.authentication-spike', with: ['environmentLabel' => $this->environmentLabel()]);
     }
 }

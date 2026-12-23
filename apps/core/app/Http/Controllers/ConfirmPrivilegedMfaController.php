@@ -83,7 +83,7 @@ final class ConfirmPrivilegedMfaController extends Controller
 
             return ! is_string($selected) || str_starts_with($scopedReturn, '/organisations/'.$selected.'/') ? $scopedReturn : '/settings/security';
         }
-        if (! is_string($value) || preg_match('~\A/organisations/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})/(?:domains|contacts(?:/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?)\z~D', $value, $match) !== 1) {
+        if (! is_string($value) || preg_match('~\A/organisations/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})/(?:domains|audit|contacts(?:/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?)\z~D', $value, $match) !== 1) {
             return '/settings/security';
         }
         $selected = $request->attributes->get('kampilo.host_organisation_id');

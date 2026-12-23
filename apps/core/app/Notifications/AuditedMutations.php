@@ -2,6 +2,8 @@
 
 namespace App\Notifications;
 
+use App\Security\AccessAudit;
+use App\Security\AuditMetadata;
 use App\Security\CurrentAuthorization;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -33,12 +35,26 @@ final class AuditedMutations implements MutationRecorder
         if ($eventType !== null && $definition === null) {
             throw new InvalidArgumentException('NOTIFICATION_TYPE_UNREGISTERED');
         }
-        DB::table('mutation_audit')->insert([
-            'id' => (string) Str::uuid7(), 'organisation_id' => $context->organisationId,
-            'actor_id' => $context->actorId, 'operation' => $operation, 'resource_id' => $resourceId,
-            'resource_version' => $resourceVersion, 'request_id' => $context->requestId,
-            'changed_fields' => json_encode(array_values(array_unique($changedFields)), JSON_THROW_ON_ERROR), 'created_at' => now(),
-        ]);
+        $auditId = (string) Str::uuid7();
+        try {
+            if (AccessAudit::enabled()) {
+                [$operation, $changedFields] = AuditMetadata::mutation($operation, $changedFields);
+                AccessAudit::mutation($auditId, $context, $operation, $resourceId);
+            }
+            DB::table('mutation_audit')->insert([
+                'id' => $auditId, 'organisation_id' => $context->organisationId,
+                'actor_id' => $context->actorId, 'operation' => $operation, 'resource_id' => $resourceId,
+                'resource_version' => $resourceVersion, 'request_id' => $context->requestId,
+                'changed_fields' => json_encode(array_values(array_unique($changedFields)), JSON_THROW_ON_ERROR), 'created_at' => now(),
+            ]);
+        } catch (\Throwable $error) {
+            if (! AccessAudit::enabled()) {
+                throw $error;
+            }
+            // Roll back the entire business operation. Do not report SQL or its bindings.
+            AccessAudit::unavailable();
+            throw new \RuntimeException('KAMPILO_ACCESS_AUDIT_UNAVAILABLE');
+        }
         if ($definition === null) {
             return;
         }

@@ -19,7 +19,8 @@ class OrganisationWebContext
         $actor = $request->user();
         $id = $request->route('organisation');
         abort_unless($actor instanceof User && is_string($id), 404);
-        if ($request->bearerToken() === null) {
+        $request->attributes->set('kampilo.audit_actor', $actor->id);
+        if ($request->bearerToken() === null && ! $request->routeIs('audit.web.*')) {
             app(OriginalOwnerBootstrap::class)->initialize($actor, $id);
         }
         $organisation = app(OrganisationAccess::class)->resolve($actor, $id);

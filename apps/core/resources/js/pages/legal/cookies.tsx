@@ -3,14 +3,15 @@ import { useSyncExternalStore } from 'react';
 import { CookieSettingsButton } from '@/components/cookie-banner';
 import { LegalPage, LegalRow, type LegalProps } from '@/components/legal/legal-page';
 import {
-    allowsPreferences,
+    includesPurpose,
+    isTemporary,
     getCookieChoice,
     subscribeCookieChoice,
 } from '@/lib/cookie-preferences';
 
 function displayChoice() {
     const choice = getCookieChoice();
-    return choice === 'preferences' && !allowsPreferences() ? 'blocked' : choice;
+    return isTemporary() ? 'blocked' : choice;
 }
 
 function CurrentChoice() {
@@ -22,6 +23,14 @@ function CurrentChoice() {
 
     if (choice === 'preferences') {
         return 'Je staat toe dat Kampilo je voorkeuren op dit toestel onthoudt.';
+    }
+
+    if (choice && choice !== 'essential') {
+        return 'Je geeft toestemming voor ' + [
+            includesPurpose(choice, 'd') && 'weergave en zijbalk',
+            includesPurpose(choice, 'n') && 'eerdere stappen',
+            includesPurpose(choice, 'i') && 'installatiehulp',
+        ].filter(Boolean).join(', ') + '.';
     }
 
     return choice === 'essential'
@@ -38,6 +47,7 @@ export default function Cookies({ legal }: LegalProps) {
                 description: 'Je kunt je keuze op elk moment wijzigen.',
                 steps: [
                     'Open Cookiekeuze wijzigen.',
+                    'Via Per doel kiezen kun je afzonderlijke voorkeuren selecteren en bewaren.',
                     'Kies Alleen noodzakelijk om extra opslag te weigeren of je eerdere toestemming in te trekken.',
                     'Kies Voorkeuren toestaan als je wilt dat Kampilo je instellingen onthoudt.',
                 ],
@@ -99,7 +109,7 @@ export default function Cookies({ legal }: LegalProps) {
                 </LegalRow>
             </ModulePanel>
 
-            <ModulePanel title="Alleen als je voorkeuren toestaat">
+            <ModulePanel title="Alleen voor de gekozen doelen">
                 <LegalRow title="Kleuren en zijbalk">
                     <p>
                         De cookie <code>appearance</code> onthoudt je keuze

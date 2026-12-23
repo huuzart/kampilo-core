@@ -1,4 +1,13 @@
-export type CookieChoice = 'essential' | 'preferences';
+const supported = ['essential', 'preferences', 'd', 'n', 'i', 'dn', 'di', 'ni'] as const;
+export type CookieChoice = (typeof supported)[number];
+export type Purpose = 'd' | 'n' | 'i';
+export function includesPurpose(choice: CookieChoice | null, purpose: Purpose): boolean {
+    return choice !== null && choice !== 'essential' && (choice === 'preferences' || choice.includes(purpose));
+}
+export function selectedChoice(d: boolean, n: boolean, i: boolean): CookieChoice {
+    const value = (d ? 'd' : '') + (n ? 'n' : '') + (i ? 'i' : '');
+    return value === 'dni' ? 'preferences' : supported.find(key => key === value) ?? 'essential';
+}
 
 const name = 'kampilo_choice';
 const lifetime = 180 * 24 * 60 * 60;
@@ -11,8 +20,7 @@ function savedChoice(): CookieChoice | null {
         const matches = document.cookie.split(';').map(part => part.trim())
             .filter(part => part.startsWith(name + '='));
         if (matches.length !== 1) return null;
-        if (matches[0] === name + '=v1.preferences') return 'preferences';
-        if (matches[0] === name + '=v1.essential') return 'essential';
+        return supported.find(value => matches[0] === name + '=v1.' + value) ?? null;
     } catch {
         // The browser may refuse even reading cookies.
     }
@@ -25,7 +33,19 @@ export function getCookieChoice(): CookieChoice | null {
 
 export function allowsPreferences(): boolean {
     // A choice held only in memory must never unlock persistent storage.
-    return temporary === null && savedChoice() === 'preferences';
+    return temporary === null && includesPurpose(savedChoice(), 'd');
+}
+
+export function allowsNavigation(): boolean {
+    return temporary === null && includesPurpose(savedChoice(), 'n');
+}
+
+export function allowsInstall(): boolean {
+    return temporary === null && includesPurpose(savedChoice(), 'i');
+}
+
+export function isTemporary(): boolean {
+    return temporary !== null;
 }
 
 function writeCookie(key: string, value: string, seconds: number): boolean {
@@ -38,22 +58,28 @@ function writeCookie(key: string, value: string, seconds: number): boolean {
     }
 }
 
-function clearTabPreferences() {
-    for (const key of ['kampilo.navigation.v1', 'kampilo:pwa-install:v1:shown']) {
-        try { window.sessionStorage.removeItem(key); } catch { /* Storage is optional. */ }
+function clearTabPreferences(choice: CookieChoice) {
+    if (!includesPurpose(choice, 'n')) {
+        try { window.sessionStorage.removeItem('kampilo.navigation.v1'); } catch { /* Optional. */ }
+    }
+    if (!includesPurpose(choice, 'i')) {
+        try { window.sessionStorage.removeItem('kampilo:pwa-install:v1:shown'); } catch { /* Optional. */ }
     }
 }
 
-function clearPreferences() {
-    // Clear only the optional Core keys, leaving authentication and CSRF intact.
-    for (const key of ['appearance', 'sidebar_state']) writeCookie(key, '', 0);
-    for (const key of [
-        'appearance', 'kampilo.palette',
-        'kampilo:pwa-install:v1:suppressed', 'kampilo:pwa-install:v1:next-eligible-at',
-    ]) {
+function clearPreferences(choice: CookieChoice) {
+    const keys: string[] = [];
+    if (!includesPurpose(choice, 'd')) {
+        for (const key of ['appearance', 'sidebar_state']) writeCookie(key, '', 0);
+        keys.push('appearance', 'kampilo.palette');
+    }
+    if (!includesPurpose(choice, 'i')) {
+        keys.push('kampilo:pwa-install:v1:suppressed', 'kampilo:pwa-install:v1:next-eligible-at');
+    }
+    for (const key of keys) {
         try { window.localStorage.removeItem(key); } catch { /* Storage is optional. */ }
     }
-    clearTabPreferences();
+    clearTabPreferences(choice);
 }
 
 let lastChoice = getCookieChoice();
@@ -66,7 +92,7 @@ function notify() {
 function refresh() {
     const choice = getCookieChoice();
     if (choice === lastChoice) return;
-    if (choice === 'essential') clearTabPreferences();
+    if (choice !== null) clearTabPreferences(choice);
     notify();
 }
 
@@ -94,7 +120,7 @@ export function subscribeCookieChoice(callback: () => void): () => void {
 export function setCookieChoice(choice: CookieChoice): boolean {
     const saved = writeCookie(name, 'v1.' + choice, lifetime) && savedChoice() === choice;
     temporary = saved ? null : choice;
-    if (choice === 'essential') clearPreferences();
+    clearPreferences(saved ? choice : 'essential');
     notify();
     if (saved) channel?.postMessage('changed');
     return saved;

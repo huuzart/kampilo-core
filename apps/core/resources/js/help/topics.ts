@@ -437,7 +437,7 @@ export const helpTopics: Record<string, HelpTopic> = {
         access: 'Alleen gebruikers met minstens één actueel beheerleesrecht binnen de geselecteerde organisatie.',
         limitations: [
             'Het overzicht verleent geen rechten en toont uitsluitend acties die je binnen deze organisatie werkelijk mag openen.',
-            'Basislijsten, organisatie-uitstraling, communicatie en audit zijn nog OPEN; deze pagina maakt daarvoor geen verborgen gegevens of schrijfacties aan.',
+            'Alleen de tenantbeheerder kan na extra verificatie het auditlog van de eigen organisatie bekijken. Kies Instellingen en daarna Auditlog bekijken.',
             'Persoonlijke profiel-, wachtwoord- en MFA-instellingen blijven afzonderlijk onder Mijn account.',
         ],
     },

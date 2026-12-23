@@ -11,4 +11,7 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command(CheckAuthentication::class)->everyMinute();
+if (config('access_audit.enabled') === true && config('access_audit.prune_approved') === true) {
+    Schedule::command('security:prune-audit')->dailyAt('02:47')->timezone('UTC');
+}
 Schedule::command(PruneAuthenticationEvents::class)->hourlyAt(17)->timezone('UTC');

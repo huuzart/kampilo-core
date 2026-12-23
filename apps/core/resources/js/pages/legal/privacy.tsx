@@ -47,6 +47,14 @@ export default function Privacy({ legal }: LegalProps) {
                         wachtwoord te herstellen.
                     </p>
                 </LegalRow>
+                <LegalRow title="Beveiliging en controle">
+                    <p>
+                        Om misbruik op te sporen registreert Kampilo ook toegang, wijzigingen en weigeringen.
+                        Alleen de tenantbeheerder van je eigen vereniging kan na extra verificatie haar auditlog raadplegen.
+                        Het technische aanmeldlog blijft daarvan gescheiden.
+                    </p>
+                    {legal.retention && <p>Op deze testomgeving bewaren we aanmeldpogingen 30 dagen na de laatste poging en toegangs- en wijzigingslogs 90 dagen. Afzonderlijke incidentdossiers worden apart beoordeeld.</p>}
+                </LegalRow>
                 <LegalRow title="Veilig aanmelden">
                     <p>
                         Kampilo registreert wanneer een aanmelding lukt,
@@ -80,6 +88,7 @@ export default function Privacy({ legal }: LegalProps) {
                     </p>
                 </LegalRow>
                 <LegalRow title="Contact">
+                    {legal.address && <p>Schrijf voor privacyvragen aan {legal.operator}, {legal.address}.</p>}
                     <p>
                         Neem voor vragen over je lidmaatschap of een activiteit
                         contact op met je vereniging, bijvoorbeeld via de
@@ -95,7 +104,7 @@ export default function Privacy({ legal }: LegalProps) {
                             </>
                         ) : (
                             <>
-                                Het privacyadres van {legal.operator} is nog niet
+                                Het e-mailadres voor privacyvragen van {legal.operator} is nog niet
                                 bevestigd. Vraag je vereniging om je vraag door te geven.
                             </>
                         )}
