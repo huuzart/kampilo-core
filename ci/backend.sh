@@ -58,3 +58,29 @@ for spec in "$@"; do
     echo "$suite"
     php vendor/bin/phpunit --configuration "$suite" --fail-on-empty-test-suite --no-progress
 done
+if [[ "$#" == 1 && "$1" == core ]]; then
+    # Fresh disposable container, no host port, no restore into the source service.
+    restore_db=$(docker run -d --rm --network none -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
+        -e MYSQL_DATABASE="$DB_DATABASE" -e MYSQL_USER="$DB_USERNAME" -e MYSQL_PASSWORD="$DB_PASSWORD" mysql:8.0.46)
+    trap 'docker rm -f "$db" "$restore_db" >/dev/null' EXIT
+    probe_mysql() {
+        docker exec -i "$1" sh -ec 'export MYSQL_PWD="$MYSQL_PASSWORD"; exec mysql --batch --skip-column-names --user="$MYSQL_USER" "$MYSQL_DATABASE"'
+    }
+    probe_dump() {
+        docker exec -i "$1" sh -ec 'export MYSQL_PWD="$MYSQL_PASSWORD"; exec mysqldump --no-tablespaces --set-gtid-purged=OFF --single-transaction --skip-comments --order-by-primary --skip-extended-insert --hex-blob --skip-add-drop-table --skip-add-locks --user="$MYSQL_USER" "$MYSQL_DATABASE"'
+    }
+    for i in {1..60}; do
+        if echo 'SELECT 1' | probe_mysql "$restore_db" >/dev/null 2>&1 && docker exec "$restore_db" sh -c 'test "$(cat /proc/1/comm)" = mysqld'; then break; fi
+        sleep 1
+    done
+    [[ -z "$(echo 'SHOW TABLES' | probe_mysql "$restore_db")" ]]
+    echo "SELECT COUNT(*) FROM access_audit; SELECT COUNT(*) FROM authentication_events" | probe_mysql "$db" >/dev/null
+    echo "CREATE TABLE ci_replay (scope_id INT PRIMARY KEY, dummy INT NOT NULL); INSERT INTO ci_replay VALUES (1,77),(2,77)" | probe_mysql "$db"
+    digest=$(probe_dump "$db" | sha256sum)
+    probe_dump "$db" | probe_mysql "$restore_db"
+    [[ "$(probe_dump "$restore_db" | sha256sum)" == "$digest" ]]
+    echo "DELETE FROM ci_replay WHERE scope_id=1" | probe_mysql "$restore_db"
+    [[ "$(echo 'SELECT GROUP_CONCAT(scope_id ORDER BY scope_id) FROM ci_replay' | probe_mysql "$restore_db")" == 2 ]]
+    [[ "$(echo 'SELECT COUNT(*) FROM ci_replay' | probe_mysql "$db")" == 2 ]]
+    echo 'Verified disposable full MySQL restore, identical dump, isolated erasure and unaffected second scope'
+fi

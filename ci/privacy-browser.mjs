@@ -105,7 +105,7 @@ try {
         await dialog.waitFor({state:'hidden'});
         assert.equal((await context.cookies()).find(c => c.name === 'kampilo_choice')?.value, 'v1.n');
         await page.reload();
-        await page.getByText('Je geeft toestemming voor eerdere stappen', {exact:true}).waitFor();
+        await page.getByText('Je geeft toestemming voor eerdere stappen.', {exact:true}).waitFor();
         await press(trigger);
         await press(button('Alleen noodzakelijk'));
         await dialog.waitFor({state:'hidden'});
