@@ -1,8 +1,11 @@
 // Run after the GitHub build, only against the temporary Core server in this job.
 import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 
 const origin = 'http://127.0.0.1:8137';
+const output = process.env.KAMPILO_PUBLIC_SCREENS;
+if (output) await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
 const keys = ['appearance', 'kampilo.palette'];
 try {
@@ -13,6 +16,11 @@ try {
             hasTouch: mobile, colorScheme: width === 360 ? 'dark' : 'light',
         });
         const page = await context.newPage();
+        const capture = async (label, fullPage = false) => {
+            if (!output) return;
+            assert.equal(page.url().startsWith(origin + '/'), true);
+            await page.screenshot({ path: output + '/' + label + '-' + width + '.png', fullPage, animations: 'disabled' });
+        };
         const errors = [];
         page.on('pageerror', e => errors.push(e.name));
         page.setDefaultTimeout(8000);
@@ -32,12 +40,14 @@ try {
         await visit('/login');
         await page.locator('[aria-label="Cookiekeuze"]').waitFor();
         await fits('banner');
+        await capture('keuze');
         await press(button('Donker'));
         assert.equal(await page.evaluate(() => localStorage.getItem('appearance')), null);
         assert.equal((await context.cookies()).some(c => c.name === 'appearance'), false);
         await press(button('Alleen noodzakelijk'));
         await page.locator('[aria-label="Cookiekeuze"]').waitFor({ state: 'detached' });
         await visit('/privacy');
+        await capture('privacy', true);
         const nav = page.locator('nav[aria-label="Privacy en cookies"]');
         assert.equal(await nav.locator('[aria-current="page"]').getAttribute('href'), '/privacy');
         await press(nav.getByRole('link', { name: 'Cookies', exact: true }));
@@ -45,11 +55,13 @@ try {
         const trigger = button('Cookiekeuze wijzigen');
         await trigger.waitFor();
         await fits('cookies');
+        await capture('cookies', true);
         await trigger.focus();
         await page.keyboard.press('Enter');
         const dialog = page.getByRole('dialog');
         await dialog.waitFor();
         await fits('dialog');
+        await capture('instellingen');
         assert.equal(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
         await page.keyboard.press('Escape');
         await dialog.waitFor({ state: 'hidden' });
