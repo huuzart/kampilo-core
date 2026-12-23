@@ -60,6 +60,7 @@ for spec in "$@"; do
 done
 if [[ "$#" == 1 && "$1" == core ]]; then
     # Fresh disposable container, no host port, no restore into the source service.
+    echo 'Restore test: starting isolated MySQL without networking'
     restore_db=$(docker run -d --rm --network none -e MYSQL_RANDOM_ROOT_PASSWORD=yes \
         -e MYSQL_DATABASE="$DB_DATABASE" -e MYSQL_USER="$DB_USERNAME" -e MYSQL_PASSWORD="$DB_PASSWORD" mysql:8.0.46)
     trap 'docker rm -f "$db" "$restore_db" >/dev/null' EXIT
@@ -73,14 +74,36 @@ if [[ "$#" == 1 && "$1" == core ]]; then
         if echo 'SELECT 1' | probe_mysql "$restore_db" >/dev/null 2>&1 && docker exec "$restore_db" sh -c 'test "$(cat /proc/1/comm)" = mysqld'; then break; fi
         sleep 1
     done
+    echo 'Restore test: checking empty destination'
     [[ -z "$(echo 'SHOW TABLES' | probe_mysql "$restore_db")" ]]
     echo "SELECT COUNT(*) FROM access_audit; SELECT COUNT(*) FROM authentication_events" | probe_mysql "$db" >/dev/null
     echo "CREATE TABLE ci_replay (scope_id INT PRIMARY KEY, dummy INT NOT NULL); INSERT INTO ci_replay VALUES (1,77),(2,77)" | probe_mysql "$db"
-    digest=$(probe_dump "$db" | sha256sum)
+    echo 'Restore test: streaming full database into a second isolated instance'
     probe_dump "$db" | probe_mysql "$restore_db"
-    [[ "$(probe_dump "$restore_db" | sha256sum)" == "$digest" ]]
+    # Check schema by logical metadata. AUTO_INCREMENT watermarks can include rolled back test attempts.
+    shape() {
+        probe_mysql "$1" <<'SQL' | LC_ALL=C sort | sha256sum
+SELECT 'table',TABLE_NAME,TABLE_TYPE,ENGINE,TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE();
+SELECT 'column',TABLE_NAME,COLUMN_NAME,ORDINAL_POSITION,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT,EXTRA,GENERATION_EXPRESSION,COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE();
+SELECT 'key',TABLE_NAME,INDEX_NAME,NON_UNIQUE,SEQ_IN_INDEX,COLUMN_NAME,SUB_PART,INDEX_TYPE,EXPRESSION FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE();
+SELECT 'fk',TABLE_NAME,CONSTRAINT_NAME,REFERENCED_TABLE_NAME,UPDATE_RULE,DELETE_RULE FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=DATABASE();
+SELECT 'refs',TABLE_NAME,CONSTRAINT_NAME,COLUMN_NAME,ORDINAL_POSITION,REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE CONSTRAINT_SCHEMA=DATABASE();
+SQL
+    }
+    rows() {
+        probe_dump "$1" | grep '^INSERT INTO ' | LC_ALL=C sort | sha256sum
+    }
+    echo 'Restore test: tables, columns, indexes and foreign keys'
+    before_shape=$(shape "$db")
+    restored_shape=$(shape "$restore_db")
+    [[ "$before_shape" == "$restored_shape" ]]
+    echo 'Restore test: matching all serialized rows including duplicate counts'
+    before_rows=$(rows "$db")
+    restored_rows=$(rows "$restore_db")
+    [[ "$before_rows" == "$restored_rows" ]]
+    echo 'Restore test: erasing only the first synthetic scope'
     echo "DELETE FROM ci_replay WHERE scope_id=1" | probe_mysql "$restore_db"
     [[ "$(echo 'SELECT GROUP_CONCAT(scope_id ORDER BY scope_id) FROM ci_replay' | probe_mysql "$restore_db")" == 2 ]]
     [[ "$(echo 'SELECT COUNT(*) FROM ci_replay' | probe_mysql "$db")" == 2 ]]
-    echo 'Verified disposable full MySQL restore, identical dump, isolated erasure and unaffected second scope'
+    echo 'Verified disposable full MySQL restore, matching schema and rows, isolated erasure and unaffected second scope'
 fi
