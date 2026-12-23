@@ -258,6 +258,7 @@
   "apps/core/database/migrations/2026_12_10_090000_add_archived_at_to_project_role_definitions.php",
   "apps/core/database/migrations/2026_12_22_183000_create_authentication_events.php",
   "apps/core/database/migrations/2026_12_23_090000_create_access_audit_table.php",
+  "apps/core/database/migrations/2026_12_23_090000_create_contact_company_numbers.php",
   "apps/core/lang/en/password-requirements.php",
   "apps/core/lang/nl.json",
   "apps/core/lang/nl/auth.php",

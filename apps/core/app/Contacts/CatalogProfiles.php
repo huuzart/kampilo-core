@@ -44,6 +44,36 @@ final class CatalogProfiles
         $this->writePrimaryFromLegacy($organisationId, $contactId);
     }
 
+    /** @return array{companyNumber:?string,vatNumber:?string} */
+    public function companyNumbers(string $organisationId, int $contactId): array
+    {
+        $numbers = DB::table('contact_company_numbers')
+            ->where('organisation_id', $organisationId)->where('contact_id', $contactId)
+            ->first(['company_number', 'vat_number']);
+
+        return ['companyNumber' => $numbers?->company_number, 'vatNumber' => $numbers?->vat_number];
+    }
+
+    /** @param array<string,mixed> $input */
+    public function writeCompanyNumbers(string $organisationId, int $contactId, array $input): void
+    {
+        // A missing PATCH field preserves the stored value. An explicit null clears it.
+        $values = [];
+        foreach (['companyNumber' => 'company_number', 'vatNumber' => 'vat_number'] as $field => $column) {
+            if (array_key_exists($field, $input)) {
+                $values[$column] = $input[$field];
+            }
+        }
+        if ($values === []) {
+            return;
+        }
+        abort_unless($this->profile($organisationId, $contactId)->kind === 'company', 422);
+        DB::table('contact_company_numbers')->updateOrInsert(
+            ['organisation_id' => $organisationId, 'contact_id' => $contactId],
+            $values,
+        );
+    }
+
     /** Compatibility writer: caller already updates contact version and invitation evidence. */
     public function writePrimaryFromLegacy(string $organisationId, int $contactId): void
     {

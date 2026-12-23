@@ -29,7 +29,11 @@ class ContactsSchemaTest extends TestCase
         $this->assertTrue(app()->environment('testing'));
         $driver = DB::connection()->getDriverName();
         $this->assertTrue($driver === 'sqlite' && config('database.connections.sqlite.database') === ':memory:' || $driver === 'mysql' && config('database.connections.mysql.host') === '127.0.0.1' && config('database.connections.mysql.database') === 'kampilo_ci_core' && config('database.connections.mysql.username') === 'kampilo_ci' && (getenv('CI') === 'true' && (string) config('database.connections.mysql.port') === '3306'));
-        $paths = array_values(array_map(fn ($path) => 'database/migrations/'.basename($path), array_filter(glob(database_path('migrations/*.php')), fn ($path) => ! in_array(basename($path), [self::MIGRATION, '2026_10_20_100000_create_contact_catalog.php'], true))));
+        $paths = array_values(array_map(fn ($path) => 'database/migrations/'.basename($path), array_filter(glob(database_path('migrations/*.php')), fn ($path) => ! in_array(basename($path), [
+            self::MIGRATION,
+            '2026_10_20_100000_create_contact_catalog.php',
+            '2026_12_23_090000_create_contact_company_numbers.php',
+        ], true))));
         $this->artisan('migrate:fresh', ['--path' => $paths, '--force' => true])->assertExitCode(0);
         $a = Organisation::query()->create(['name' => 'Synthetic old Contacts A']);
         $b = Organisation::query()->create(['name' => 'Synthetic old Contacts B']);

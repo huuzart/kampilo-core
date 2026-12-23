@@ -20,7 +20,7 @@ final class CatalogController extends Controller
 {
     public function index(Request $request, CatalogService $service): Response
     {
-        return $this->respond($request, 'contacts/catalog-index', ['organisation' => $request->attributes->get('kampilo.organisation'), ...$service->listing($this->context($request), $request->query())]);
+        return $this->respond($request, 'contacts/catalog-index', ['organisation' => $request->attributes->get('kampilo.organisation'), ...$service->listing($this->context($request), $request->query(), overview: ! $request->is('api/*'))]);
     }
 
     public function lookup(Request $request, CatalogService $service): Response

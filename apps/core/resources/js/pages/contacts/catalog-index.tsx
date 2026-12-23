@@ -1,14 +1,18 @@
-import { ModuleList } from '@kampilo/ui/components/module-overview';
-import { ContactRound as ListIcon, MapPinned as AttentionIcon, Contact as ReadyIcon } from 'lucide-react';
 import { Head, Link, router, useRemember } from '@inertiajs/react';
 import { EmptyState, SectionHeading, StatusPill } from '@kampilo/ui';
+import { ModuleTotals } from '@kampilo/ui/components/module-overview';
 import { Button } from '@kampilo/ui/components/button';
 import { Input } from '@kampilo/ui/components/input';
 import { Label } from '@kampilo/ui/components/label';
 import {
     ArrowRight,
     Building2,
+    ContactRound,
+    Copy,
+    FilePenLine,
+    Mail,
     MapPin,
+    Phone,
     Plus,
     Search,
     UserRound,
@@ -32,13 +36,18 @@ import type {
 } from '@/components/contacts/catalog-types';
 
 type Filters = {
+    quality?: 'duplicate' | 'incomplete' | '';
     search?: string;
     kind?: ContactKind | '';
     status?: 'active' | 'archived' | 'all';
 };
 type Props = {
     organisation: Organisation;
-    contacts: { data: CatalogResult[]; nextCursor: string | null };
+    contacts: {
+        data: CatalogResult[];
+        nextCursor: string | null;
+        totals: { total: number; duplicate: number; incomplete: number };
+    };
     filters?: Filters;
     can: CatalogPermissions;
 };
@@ -49,6 +58,7 @@ export function catalogQuery(filters: Filters, cursor?: string) {
     if (filters.kind) query.set('kind', filters.kind);
     if (filters.status && filters.status !== 'active')
         query.set('status', filters.status);
+    if (filters.quality) query.set('quality', filters.quality);
     if (cursor) query.set('cursor', cursor);
     return query.toString();
 }
@@ -70,6 +80,13 @@ export default function CatalogIndex({
         `contact-catalog-search:${organisation.id}`,
     );
     const [creating, setCreating] = useState(false);
+    function selectQuality(quality: Filters['quality']) {
+        const query = catalogQuery({ ...filters, quality });
+        router.get(query ? `${base}?${query}` : base, {}, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    }
     const returnQuery = catalogQuery(filters);
     const currentCursor =
         typeof window === 'undefined'
@@ -83,7 +100,7 @@ export default function CatalogIndex({
     return (
         <>
             <Head title={`Connect · ${organisation.name}`} />
-            <div className="mx-auto w-full max-w-6xl space-y-4 p-3 sm:p-5">
+            <div className="@container w-full min-w-0 max-w-none space-y-4 p-3 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-5">
                     <SectionHeading
                         eyebrow={`Connect · ${organisation.name}`}
@@ -121,7 +138,7 @@ export default function CatalogIndex({
                     </div>
                 )}
                 <form
-                    className={`${catalogPanel} flex flex-wrap items-end gap-4`}
+                    className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4 shadow-sm"
                     onSubmit={(event) => {
                         event.preventDefault();
                         router.get(
@@ -130,6 +147,7 @@ export default function CatalogIndex({
                                 search: draft.search.trim(),
                                 ...(draft.kind ? { kind: draft.kind } : {}),
                                 status: draft.status,
+                                ...(filters.quality ? { quality: filters.quality } : {}),
                             },
                             {
                                 preserveState: true,
@@ -139,7 +157,7 @@ export default function CatalogIndex({
                         );
                     }}
                 >
-                    <div className="min-w-48 flex-1 space-y-2">
+                    <div className="min-w-0 basis-full space-y-2 sm:min-w-48 sm:flex-1">
                         <Label htmlFor="catalog-search">Zoeken</Label>
                         <Input
                             id="catalog-search"
@@ -208,121 +226,67 @@ export default function CatalogIndex({
                         Zoeken
                     </Button>
                 </form>
-                <div
-                    aria-live="polite"
-                    className="text-sm text-muted-foreground"
-                >
-                    {filters.search
-                        ? `Resultaten voor “${filters.search}”`
-                        : 'Contacten van deze organisatie'}
-                    {filters.kind ? ` · ${kindLabels[filters.kind]}` : ''}
-                    {filters.status === 'archived' ? ' · Gearchiveerd' : ''}
+                <ModuleTotals
+                    label="Contacten binnen de huidige zoekopdracht"
+                    totals={[
+                        {
+                            label: 'Totaal',
+                            value: contacts.totals.total,
+                            icon: ContactRound,
+                            tone: 'primary',
+                            selected: !filters.quality,
+                            onSelect: () => selectQuality(''),
+                        },
+                        {
+                            label: 'Mogelijk dubbel',
+                            value: contacts.totals.duplicate,
+                            icon: Copy,
+                            tone: 'attention',
+                            selected: filters.quality === 'duplicate',
+                            onSelect: () => selectQuality('duplicate'),
+                        },
+                        {
+                            label: 'Onvolledig',
+                            value: contacts.totals.incomplete,
+                            icon: FilePenLine,
+                            tone: 'ready',
+                            selected: filters.quality === 'incomplete',
+                            onSelect: () => selectQuality('incomplete'),
+                        },
+                    ]}
+                />
+                <div aria-live="polite" className="empty:hidden space-y-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                    {filters.search && (
+                        <p>Resultaten voor “{filters.search}”. Elk contact telt één keer, ook bij meerdere adressen.</p>
+                    )}
+                    {filters.quality === 'duplicate' && (
+                        <p>Contacten van hetzelfde type met dezelfde naam of bedrijven met hetzelfde nummer. Controleer de fiches voor je iets wijzigt.</p>
+                    )}
+                    {filters.quality === 'incomplete' && (
+                        <p>Hier zie je contacten zonder adres én zonder e-mail. Bedrijven zonder ondernemingsnummer én zonder btw-nummer staan hier ook.</p>
+                    )}
                 </div>
                 {contacts.data.length === 0 ? (
-                    <EmptyState title="Geen contacten gevonden">
-                        Pas de filters aan of voeg een contact toe. Een
-                        zoekopdracht kan ook adressen van een contact
-                        terugvinden.
+                    <EmptyState title={filters.quality === 'duplicate'
+                        ? 'Geen mogelijke dubbels gevonden'
+                        : filters.quality === 'incomplete'
+                          ? 'Geen onvolledige fiches gevonden'
+                          : 'Geen contacten gevonden'}>
+                        {filters.quality
+                            ? 'Kies Totaal om alle contacten binnen je zoekopdracht te bekijken.'
+                            : 'Pas je zoekopdracht of filters aan.'}
                     </EmptyState>
                 ) : (
-                    <ModuleList key={JSON.stringify([returnQuery, contacts.nextCursor])} items={contacts.data}
-                        label="Contacten · op deze pagina"
-                        all={{ name: 'Resultaten', icon: ListIcon }}
-                        attention={{ name: 'Adressen', icon: AttentionIcon, matches: (r) => r.resultType === 'address' }}
-                        ready={{ name: 'Contacten', icon: ReadyIcon, matches: (r) => r.resultType !== 'address' }}>
-                        {(pageRows) => (
-                            <ul className="space-y-3">
-                                {pageRows.map((result) => {
-                                    const isAddress = result.resultType === 'address';
-                                    const owner = isAddress
-                                        ? result.ownerContact
-                                        : result;
-                                    const Icon = isAddress
-                                        ? MapPin
-                                        : owner.kind === 'person'
-                                          ? UserRound
-                                          : Building2;
-                                    const href = `${base}/${owner.id}?returnTo=${encodeURIComponent(returnTo)}${isAddress ? `&section=addresses&address=${encodeURIComponent(result.id)}#addresses` : ''}`;
-                                    return (
-                                        <li
-                                            key={`${result.resultType}:${result.id}`}
-                                            className={`${catalogPanel} flex flex-col items-stretch justify-between gap-4 sm:flex-row sm:items-center`}
-                                        >
-                                            <div className="flex min-w-0 flex-1 items-start gap-4">
-                                                <div className="shrink-0 rounded-xl bg-accent p-3 text-primary">
-                                                    <Icon
-                                                        className="size-5"
-                                                        aria-hidden="true"
-                                                    />
-                                                </div>
-                                                <div className="min-w-0 space-y-1">
-                                                    <Link
-                                                        href={href}
-                                                        className="text-base font-semibold break-words text-primary-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                                                    >
-                                                        {isAddress
-                                                            ? result.label
-                                                            : result.displayName}
-                                                    </Link>
-                                                    <p className="text-sm text-muted-foreground">
-                                                        {isAddress
-                                                            ? `Adres · ${purposeLabels[result.purpose]} · ${owner.displayName}`
-                                                            : kindLabels[result.kind]}
-                                                    </p>
-                                                    {isAddress ? (
-                                                        <p className="text-sm break-words text-muted-foreground">
-                                                            {addressLines(result).join(
-                                                                ', ',
-                                                            )}
-                                                        </p>
-                                                    ) : (
-                                                        <>
-                                                            <p className="text-sm break-words text-muted-foreground">
-                                                                {[
-                                                                    result.email,
-                                                                    result.phone,
-                                                                ]
-                                                                    .filter(Boolean)
-                                                                    .join(' · ') ||
-                                                                    'Nog geen e-mail of telefoon'}
-                                                            </p>
-                                                            {result.archivedAt && (
-                                                                <StatusPill tone="neutral">
-                                                                    Gearchiveerd
-                                                                </StatusPill>
-                                                            )}
-                                                            {result.kind === 'person' &&
-                                                                !result.profileComplete && (
-                                                                    <p className="text-xs text-muted-foreground">
-                                                                        Contactgegevens
-                                                                        nog aanvullen
-                                                                    </p>
-                                                                )}
-                                                        </>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <Button
-                                                asChild
-                                                variant="ghost"
-                                                className="min-h-11"
-                                            >
-                                                <Link href={href}>
-                                                    {isAddress
-                                                        ? 'Adres bekijken'
-                                                        : 'Fiche openen'}
-                                                    <ArrowRight
-                                                        className="size-4"
-                                                        aria-hidden="true"
-                                                    />
-                                                </Link>
-                                            </Button>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        )}
-                    </ModuleList>
+                    <ul className="grid min-w-0 grid-cols-1 gap-3 @min-[38rem]:grid-cols-2 @min-[58rem]:grid-cols-3 @min-[78rem]:grid-cols-4">
+                        {contacts.data.map((result) => (
+                            <ContactCard
+                                key={`${result.resultType}:${result.id}`}
+                                result={result}
+                                base={base}
+                                returnTo={returnTo}
+                            />
+                        ))}
+                    </ul>
                 )}
                 <div className="flex flex-wrap justify-between gap-3">
                     {currentCursor && (
@@ -348,5 +312,76 @@ export default function CatalogIndex({
                 </div>
             </div>
         </>
+    );
+}
+
+function ContactCard({
+    result, base, returnTo,
+}: {
+    result: CatalogResult;
+    base: string;
+    returnTo: string;
+}) {
+    const isAddress = result.resultType === 'address';
+    const owner = isAddress ? result.ownerContact : result;
+    const Icon = isAddress ? MapPin : owner.kind === 'person' ? UserRound : Building2;
+    const href = `${base}/${owner.id}?returnTo=${encodeURIComponent(returnTo)}${isAddress ? `&section=addresses&address=${encodeURIComponent(result.id)}#addresses` : ''}`;
+    const address = addressLines(isAddress ? result : result.address).join(', ');
+
+    return (
+        <li className="min-w-0">
+            <Link
+                href={href}
+                className="group flex h-full min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 text-sm shadow-xs transition hover:border-primary hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [overflow-wrap:anywhere]"
+            >
+                <div className="flex min-w-0 items-start gap-3">
+                    <span className="shrink-0 rounded-xl bg-accent p-2.5 text-primary">
+                        <Icon className="size-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                        <h2 className="text-base font-semibold leading-snug text-primary-text">
+                            {isAddress ? result.label : result.displayName}
+                        </h2>
+                        <p className="text-muted-foreground">
+                            {isAddress
+                                ? `Adres · ${purposeLabels[result.purpose]} · ${owner.displayName}`
+                                : kindLabels[result.kind]}
+                        </p>
+                    </div>
+                </div>
+                <div className="grid min-w-0 gap-1 text-muted-foreground">
+                    {!isAddress && result.email && (
+                        <p className="flex min-w-0 items-start gap-2">
+                            <Mail aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                            <span className="min-w-0">{result.email}</span>
+                        </p>
+                    )}
+                    {!isAddress && result.phone && (
+                        <p className="flex min-w-0 items-start gap-2">
+                            <Phone aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                            <span className="min-w-0">{result.phone}</span>
+                        </p>
+                    )}
+                    {address && (
+                        <p className="flex min-w-0 items-start gap-2">
+                            <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                            <span className="min-w-0">{address}</span>
+                        </p>
+                    )}
+                </div>
+                {!isAddress && (result.archivedAt || result.isDuplicate || result.isIncomplete) && (
+                    <div className="flex flex-wrap gap-1.5">
+                        {result.archivedAt && <StatusPill>Gearchiveerd</StatusPill>}
+                        {result.isDuplicate && <StatusPill tone="warning">Mogelijk dubbel</StatusPill>}
+                        {result.missingContact && <StatusPill>Geen adres of e-mail</StatusPill>}
+                        {result.missingNumbers && <StatusPill>Geen ondernemings- of btw-nummer</StatusPill>}
+                    </div>
+                )}
+                <span className="mt-auto flex items-center justify-between gap-2 border-t pt-3 font-medium text-primary-text group-hover:underline">
+                    {isAddress ? 'Adres bekijken' : 'Fiche openen'}
+                    <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                </span>
+            </Link>
+        </li>
     );
 }

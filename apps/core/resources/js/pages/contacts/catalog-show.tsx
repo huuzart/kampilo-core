@@ -313,7 +313,7 @@ export default function CatalogShow({
                         : `${contact.displayName} · ${organisation.name}`
                 }
             />
-            <div className="mx-auto w-full max-w-6xl space-y-4 p-3 sm:p-5">
+            <div className="w-full min-w-0 max-w-none space-y-4 p-3 wrap-anywhere sm:p-5">
                 <Link
                     href={returnTo}
                     className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -374,7 +374,7 @@ export default function CatalogShow({
                     >
                         <header className={`${catalogPanel} space-y-5`}>
                             <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:flex-wrap">
-                                <div className="flex w-full min-w-0 flex-1 items-start gap-3 sm:w-auto sm:gap-4">
+                                <div className="flex w-full min-w-0 items-start gap-3 sm:w-auto sm:flex-[1_1_19rem] sm:gap-4">
                                     <div className="shrink-0 rounded-xl bg-accent p-2.5 text-primary sm:p-4">
                                         <Icon
                                             className="size-5 sm:size-7"
@@ -395,16 +395,20 @@ export default function CatalogShow({
                                                     Gearchiveerd
                                                 </StatusPill>
                                             )}
-                                            {contact.kind === 'person' &&
-                                                !contact.profileComplete && (
-                                                    <StatusPill tone="warning">
-                                                        Gegevens aanvullen
-                                                    </StatusPill>
-                                                )}
+                                            {!contact.email && !contact.address.street && counts.addresses === 0 && (
+                                                <StatusPill tone="warning">
+                                                    Geen adres of e-mail
+                                                </StatusPill>
+                                            )}
+                                            {contact.kind === 'company' && !contact.companyNumber && !contact.vatNumber && (
+                                                <StatusPill tone="warning">
+                                                    Geen ondernemings- of btw-nummer
+                                                </StatusPill>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
-                                <div className="flex flex-wrap gap-2">
+                                <div className="flex min-w-0 max-w-full flex-wrap gap-2">
                                     {can.edit && active && (
                                         <Button
                                             type="button"
@@ -446,18 +450,18 @@ export default function CatalogShow({
                                     </span>
                                 )}
                                 {contact.phone && (
-                                    <span className="flex items-center gap-2">
+                                    <span className="flex min-w-0 items-center gap-2">
                                         <Phone
-                                            className="size-4"
+                                            className="size-4 shrink-0"
                                             aria-hidden="true"
                                         />
                                         {contact.phone}
                                     </span>
                                 )}
                                 {contact.address.city && (
-                                    <span className="flex items-center gap-2">
+                                    <span className="flex min-w-0 items-center gap-2">
                                         <MapPin
-                                            className="size-4"
+                                            className="size-4 shrink-0"
                                             aria-hidden="true"
                                         />
                                         {contact.address.city}
@@ -539,7 +543,7 @@ export default function CatalogShow({
                                                 <h2 className="text-xl font-bold">
                                                     Contactgegevens
                                                 </h2>
-                                                <dl className="grid grid-cols-1 gap-5 text-sm sm:grid-cols-2">
+                                                <dl className="grid grid-cols-1 gap-5 text-sm sm:grid-cols-2 xl:grid-cols-3">
                                                     {[
                                                         [
                                                             contact.kind ===
@@ -548,6 +552,12 @@ export default function CatalogShow({
                                                                 : 'Naam van de organisatie',
                                                             contact.displayName,
                                                         ],
+                                                        ...(contact.kind === 'company'
+                                                            ? [
+                                                                  ['Ondernemingsnummer', contact.companyNumber],
+                                                                  ['Btw-nummer', contact.vatNumber],
+                                                              ]
+                                                            : []),
                                                         [
                                                             'E-mailadres',
                                                             contact.email,
@@ -566,7 +576,7 @@ export default function CatalogShow({
                                                                 contact.locale,
                                                         ],
                                                     ].map(([label, value]) => (
-                                                        <div key={label}>
+                                                        <div key={label} className="min-w-0">
                                                             <dt className="text-muted-foreground">
                                                                 {label}
                                                             </dt>
@@ -625,7 +635,7 @@ export default function CatalogShow({
                                                     </Button>
                                                 )}
                                             </section>
-                                            <aside className="space-y-5">
+                                            <aside className="min-w-0 space-y-5">
                                                 <section
                                                     className={`${catalogPanel} space-y-3`}
                                                 >
@@ -642,7 +652,7 @@ export default function CatalogShow({
                                                                         }
                                                                         type="button"
                                                                         variant="outline"
-                                                                        className="min-h-11 justify-start"
+                                                                        className="h-auto min-h-11 max-w-full justify-start text-left whitespace-normal"
                                                                         onClick={() =>
                                                                             select(
                                                                                 `app-${item.id}`,

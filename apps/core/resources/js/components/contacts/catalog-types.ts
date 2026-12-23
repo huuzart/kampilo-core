@@ -22,6 +22,8 @@ export type CatalogContact = {
     firstName: string;
     lastName: string;
     name: string | null;
+    companyNumber?: string | null;
+    vatNumber?: string | null;
     email: string | null;
     phone: string | null;
     locale: string;
@@ -72,7 +74,13 @@ export type CatalogParentRelation = Pick<
     'id' | 'version' | 'otherContact'
 >;
 export type CatalogResult =
-    | (CatalogContact & { resultType: 'contact' })
+    | (CatalogContact & {
+          resultType: 'contact';
+          isIncomplete: boolean;
+          missingNumbers: boolean;
+          missingContact: boolean;
+          isDuplicate: boolean;
+      })
     | (Omit<CatalogAddress, 'isPrimary'> & {
           resultType: 'address';
           ownerContact: ContactReference;

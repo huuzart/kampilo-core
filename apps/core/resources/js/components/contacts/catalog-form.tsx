@@ -30,6 +30,8 @@ type CatalogInput = {
     firstName: string;
     lastName: string;
     name: string;
+    companyNumber: string;
+    vatNumber: string;
     email: string;
     phone: string;
     locale: string;
@@ -55,6 +57,8 @@ export function catalogProfilePayload(
         firstName,
         lastName,
         name,
+        companyNumber,
+        vatNumber,
         parentContactId,
         relationType,
         function: roleFunction,
@@ -64,6 +68,12 @@ export function catalogProfilePayload(
         ...shared,
         ...(!editing ? { kind } : {}),
         ...(kind === 'person' ? { firstName, lastName } : { name }),
+        ...(kind === 'company'
+            ? {
+                  companyNumber: companyNumber.trim() || null,
+                  vatNumber: vatNumber.trim() || null,
+              }
+            : {}),
         ...(kind === 'branch' && !editing && !related
             ? { parentContactId }
             : {}),
@@ -103,6 +113,8 @@ export function CatalogForm({
         firstName: contact?.firstName ?? '',
         lastName: contact?.lastName ?? '',
         name: contact?.name ?? '',
+        companyNumber: contact?.companyNumber ?? '',
+        vatNumber: contact?.vatNumber ?? '',
         email: contact?.email ?? '',
         phone: contact?.phone ?? '',
         locale: contact?.locale ?? 'nl',
@@ -143,6 +155,12 @@ export function CatalogForm({
                       'text',
                   ],
               ] as const)),
+        ...(form.data.kind === 'company'
+            ? ([
+                  ['companyNumber', 'Ondernemingsnummer', 40, 'text'],
+                  ['vatNumber', 'Btw-nummer', 40, 'text'],
+              ] as const)
+            : []),
         ['email', 'E-mailadres', 254, 'email'],
         ['phone', 'Telefoonnummer', 40, 'tel'],
         ['addressStreet', 'Straat', 255, 'text'],
@@ -153,7 +171,7 @@ export function CatalogForm({
     ] as const;
     return (
         <form
-            className="space-y-5"
+            className="w-full min-w-0 space-y-5 wrap-anywhere"
             onSubmit={(event) => {
                 event.preventDefault();
                 form.transform((data) =>
@@ -202,9 +220,12 @@ export function CatalogForm({
                         disabled={form.processing}
                         onChange={(event) => {
                             const kind = event.target.value as ContactKind;
+                            form.clearErrors('companyNumber', 'vatNumber');
                             form.setData((data) => ({
                                 ...data,
                                 kind,
+                                companyNumber: '',
+                                vatNumber: '',
                                 relationType: defaultRelationType(
                                     sourceContact?.kind ?? 'company',
                                     kind,
@@ -223,6 +244,12 @@ export function CatalogForm({
             <p className="text-sm text-muted-foreground">
                 E-mail, telefoon en adres zijn optioneel. Vul een adres volledig
                 in als je het opgeeft.
+                {form.data.kind === 'company' && (
+                    <span className="block">
+                        Je kunt het ondernemingsnummer of btw-nummer later aanvullen.
+                        Zonder beide nummers blijft de fiche bij Onvolledig staan.
+                    </span>
+                )}
             </p>
             {form.data.kind === 'branch' && !contact && !related && (
                 <CatalogPicker
@@ -239,7 +266,7 @@ export function CatalogForm({
             )}
             <fieldset
                 disabled={form.processing}
-                className="grid min-w-0 gap-4 sm:grid-cols-2"
+                className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2"
             >
                 <legend className="sr-only">
                     Contactgegevens en hoofdadres
@@ -249,6 +276,7 @@ export function CatalogForm({
                         key={key}
                         name={key}
                         label={label}
+                        fullRow={key === 'name'}
                         maxLength={maxLength}
                         type={type}
                         required={requirements.required(key)}
@@ -284,7 +312,7 @@ export function CatalogForm({
             {related && (
                 <fieldset
                     disabled={form.processing}
-                    className="grid gap-4 sm:grid-cols-2"
+                    className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2"
                 >
                     <legend className="mb-3 font-semibold">
                         Relatie met deze fiche
@@ -349,6 +377,12 @@ export function CatalogForm({
                     errors={form.errors}
                     latest={{
                         Naam: contact.displayName,
+                        ...(contact.kind === 'company'
+                            ? {
+                                  Ondernemingsnummer: contact.companyNumber ?? null,
+                                  'Btw-nummer': contact.vatNumber ?? null,
+                              }
+                            : {}),
                         'E-mailadres': contact.email,
                         Telefoon: contact.phone,
                         Straat: contact.address.street,

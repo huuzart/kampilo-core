@@ -51,6 +51,11 @@ final class CatalogInput
             } else {
                 $rules['name'] = ['required', 'string', 'max:255'];
             }
+            if ($kind === 'company') {
+                // Identifiers may carry leading zeroes, a country prefix and local separators.
+                $number = ['nullable', 'string', 'max:40', 'regex:~^(?=.*[0-9])[A-Za-z0-9][A-Za-z0-9 ./-]*$~D'];
+                $rules += ['companyNumber' => $number, 'vatNumber' => $number];
+            }
             $rules += ['email' => ['nullable', 'email:rfc', 'max:254'], 'phone' => ['nullable', 'string', 'max:40', 'regex:/^\+?[0-9][0-9 ()\-.]{5,39}$/'], 'locale' => ['required', 'in:nl,fr,en']];
             $address = ['addressStreet' => 255, 'addressNumber' => 40, 'addressPostalCode' => 32, 'addressCity' => 100, 'addressCountry' => 100];
             $started = array_filter(array_intersect_key($input, $address), static fn ($value) => filled($value)) !== [];

@@ -25,7 +25,7 @@ final class CatalogService
      * @param  array<string,mixed>  $filters
      * @return array<string,mixed>
      */
-    public function listing(ExecutionContext $context, array $filters, bool $lookup = false): array
+    public function listing(ExecutionContext $context, array $filters, bool $lookup = false, bool $overview = false): array
     {
         $this->authorization->require($context, 'core', $lookup ? 'core.contacts.lookup' : 'core.contacts.view');
         $relationSource = null;
@@ -37,13 +37,24 @@ final class CatalogService
             abort_if($relationSource->archived_at !== null, 409);
             unset($filters['relatedTo']);
         }
-        abort_if(array_diff(array_keys($filters), ['search', 'kind', 'status', 'cursor']) !== [], 422);
+        $overview = $overview && ! $lookup;
+        $allowed = ['search', 'kind', 'status', 'cursor'];
+        if ($overview) {
+            $allowed[] = 'quality';
+        }
+        abort_if(array_diff(array_keys($filters), $allowed) !== [], 422);
+        $quality = $filters['quality'] ?? '';
+        abort_unless(in_array($quality, ['', 'duplicate', 'incomplete'], true), 422);
+        $size = $overview ? 24 : 25;
         $search = $filters['search'] ?? '';
         $kind = $filters['kind'] ?? '';
         $status = $filters['status'] ?? 'active';
         abort_unless(is_string($search) && mb_strlen($search) <= 100 && in_array($kind, ['', 'person', 'company', 'branch'], true) && in_array($status, ['active', 'archived', 'all'], true), 422);
         abort_if($lookup && $status !== 'active', 422);
         $scope = [$context->organisationId, $search, $kind, $status, $lookup];
+        if ($quality !== '') {
+            $scope[] = $quality;
+        }
         if ($relationSource !== null) {
             $scope[] = $relationSource->public_id;
         }
@@ -60,7 +71,20 @@ final class CatalogService
             $after = $cursor['after'];
         }
         $contacts = $this->query($context, $kind, $status);
+        $links = [];
+        $columns = ['c.*', 'p.kind', 'p.name as catalog_name', 'p.archived_at', 'p.primary_address_id', 'primary_address.public_id as primary_public_id'];
+        if ($overview) {
+            $flags = $this->qualityFlags(clone $contacts);
+            $contacts->joinSub($flags, 'q', 'q.contact_id', '=', 'c.id');
+            array_push($columns, 'q.is_duplicate', 'q.is_incomplete', 'q.missing_numbers', 'q.missing_contact');
+        }
+        $addresses = null;
         $value = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search).'%';
+        if (! $lookup && $search !== '' && ($overview || ! str_starts_with($after, 'c:'))) {
+            $addresses = (clone $contacts)->join('contact_addresses as a', fn ($join) => $join->on('a.organisation_id', '=', 'c.organisation_id')->on('a.contact_id', '=', 'c.id'))
+                ->where(fn (Builder $query) => $query->whereRaw("a.label LIKE ? ESCAPE '!'", [$value])->orWhereRaw("a.street LIKE ? ESCAPE '!'", [$value])
+                    ->orWhereRaw("a.city LIKE ? ESCAPE '!'", [$value])->orWhereRaw("a.postal_code LIKE ? ESCAPE '!'", [$value])->orWhereRaw("p.name LIKE ? ESCAPE '!'", [$value]));
+        }
         if ($search !== '') {
             $fullName = DB::connection()->getDriverName() === 'sqlite'
                 ? "TRIM(COALESCE(c.first_name, '') || ' ' || COALESCE(c.last_name, ''))"
@@ -73,37 +97,87 @@ final class CatalogService
                 }
             });
         }
+        if ($overview) {
+            // Search hits from several addresses still represent one contact.
+            $ids = (clone $contacts)->select('c.id', 'q.is_duplicate', 'q.is_incomplete');
+            if ($addresses !== null) {
+                $ids->union((clone $addresses)->select('c.id', 'q.is_duplicate', 'q.is_incomplete'));
+            }
+            $counts = DB::query()->fromSub($ids, 'matches')
+                ->selectRaw('COUNT(*) AS total, SUM(is_duplicate) AS duplicates, SUM(is_incomplete) AS incomplete')->first();
+            $links['totals'] = ['total' => (int) $counts->total, 'duplicate' => (int) $counts->duplicates, 'incomplete' => (int) $counts->incomplete];
+            if ($quality !== '') {
+                $column = $quality === 'duplicate' ? 'q.is_duplicate' : 'q.is_incomplete';
+                $contacts->where($column, 1);
+                $addresses?->where($column, 1);
+            }
+        }
         if (str_starts_with($after, 'c:')) {
             $contacts->where('c.public_id', '>', substr($after, 2));
         }
         $results = [];
         $referenceIds = [];
-        foreach ($contacts->orderBy('c.public_id')->limit(26)->get(['c.*', 'p.kind', 'p.name as catalog_name', 'p.archived_at', 'p.primary_address_id', 'primary_address.public_id as primary_public_id']) as $row) {
+        foreach ($contacts->orderBy('c.public_id')->limit($size + 1)->get($columns) as $row) {
             $referenceIds[$row->public_id] = (int) $row->id;
-            $results[] = ['key' => 'c:'.$row->public_id, 'value' => $lookup ? $this->ref($row) : ['resultType' => 'contact', ...$this->contact($row)]];
+            $item = $lookup ? $this->ref($row) : ['resultType' => 'contact', ...$this->contact($row)];
+            if ($overview) {
+                $item += ['isDuplicate' => (bool) $row->is_duplicate, 'isIncomplete' => (bool) $row->is_incomplete, 'missingNumbers' => (bool) $row->missing_numbers, 'missingContact' => (bool) $row->missing_contact];
+            }
+            $results[] = ['key' => 'c:'.$row->public_id, 'value' => $item];
         }
-        if (! $lookup && $search !== '' && ! str_starts_with($after, 'c:')) {
-            $addresses = $this->query($context, $kind, $status)->join('contact_addresses as a', fn ($join) => $join->on('a.organisation_id', '=', 'c.organisation_id')->on('a.contact_id', '=', 'c.id'))
-                ->where(fn (Builder $query) => $query->whereRaw("a.label LIKE ? ESCAPE '!'", [$value])->orWhereRaw("a.street LIKE ? ESCAPE '!'", [$value])
-                    ->orWhereRaw("a.city LIKE ? ESCAPE '!'", [$value])->orWhereRaw("a.postal_code LIKE ? ESCAPE '!'", [$value])->orWhereRaw("p.name LIKE ? ESCAPE '!'", [$value]));
+        if ($addresses !== null && ! str_starts_with($after, 'c:')) {
             if ($after !== '') {
                 $addresses->where('a.public_id', '>', substr($after, 2));
             }
-            foreach ($addresses->orderBy('a.public_id')->limit(26)->get(['a.*', 'c.public_id as owner_public_id', 'c.first_name', 'c.last_name', 'p.kind', 'p.name as catalog_name']) as $row) {
+            foreach ($addresses->orderBy('a.public_id')->limit($size + 1)->get(['a.*', 'c.public_id as owner_public_id', 'c.first_name', 'c.last_name', 'p.kind', 'p.name as catalog_name']) as $row) {
                 $results[] = ['key' => 'a:'.$row->public_id, 'value' => ['resultType' => 'address', ...$this->address($row), 'ownerContact' => ['id' => $row->owner_public_id, 'kind' => $row->kind, 'displayName' => $this->label($row)]]];
             }
         }
         usort($results, fn ($a, $b) => strcmp($a['key'], $b['key']));
-        $page = array_slice($results, 0, 25);
+        $page = array_slice($results, 0, $size);
 
-        $links = [];
         if ($relationSource !== null) {
             $ids = array_intersect_key($referenceIds, array_flip(array_column(array_column($page, 'value'), 'id')));
             $links['activeRoles'] = $this->activeRoles($context, (int) $relationSource->id, $ids);
         }
 
-        return ['contacts' => [...$links, 'data' => array_column($page, 'value'), 'nextCursor' => count($results) > 25 ? Crypt::encryptString(json_encode(['query' => $signature, 'after' => $page[24]['key']], JSON_THROW_ON_ERROR)) : null],
-            'filters' => ['search' => $search, 'kind' => $kind, 'status' => $status], 'can' => $lookup ? [] : $this->can($context)];
+        return ['contacts' => [...$links, 'data' => array_column($page, 'value'), 'nextCursor' => count($results) > $size ? Crypt::encryptString(json_encode(['query' => $signature, 'after' => $page[$size - 1]['key']], JSON_THROW_ON_ERROR)) : null],
+            'filters' => ['search' => $search, 'kind' => $kind, 'status' => $status] + ($overview ? ['quality' => $quality] : []), 'can' => $lookup ? [] : $this->can($context)];
+    }
+
+    /**
+     * Compare within the authorised organisation, type and status, before search
+     * or pagination. A household sharing an email is not a duplicate signal.
+     */
+    private function qualityFlags(Builder $scope): Builder
+    {
+        $scope->leftJoin('contact_company_numbers as n', fn ($join) => $join
+            ->on('n.organisation_id', '=', 'c.organisation_id')->on('n.contact_id', '=', 'c.id'))
+            ->select(['c.id as contact_id', 'p.kind'])
+            ->selectRaw("LOWER(TRIM(COALESCE(CASE WHEN p.kind = 'person' THEN c.first_name ELSE p.name END, ''))) AS name_key")
+            ->selectRaw("LOWER(TRIM(COALESCE(CASE WHEN p.kind = 'person' THEN c.last_name END, ''))) AS surname_key")
+            ->selectRaw("CASE WHEN p.kind = 'company' AND NULLIF(TRIM(n.company_number), '') IS NULL
+                AND NULLIF(TRIM(n.vat_number), '') IS NULL THEN 1 ELSE 0 END AS missing_numbers")
+            ->selectRaw("CASE WHEN NULLIF(TRIM(c.email), '') IS NULL AND NULLIF(TRIM(c.address_street), '') IS NULL
+                AND NOT EXISTS (SELECT 1 FROM contact_addresses ca WHERE ca.organisation_id = c.organisation_id
+                    AND ca.contact_id = c.id AND NULLIF(TRIM(ca.street), '') IS NOT NULL)
+                THEN 1 ELSE 0 END AS missing_contact")
+            ->selectRaw("UPPER(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(n.company_number, ''), ' ', ''), '.', ''), '-', ''), '/', '')) AS company_code")
+            ->selectRaw("UPPER(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(n.vat_number, ''), ' ', ''), '.', ''), '-', ''), '/', '')) AS vat_code");
+
+        // A Belgian VAT number can also be entered as BE + enterprise number.
+        $keys = DB::query()->fromSub($scope, 'scoped')->select('scoped.*')
+            ->selectRaw("CASE WHEN company_code LIKE 'BE%' THEN SUBSTR(company_code, 3)
+                WHEN company_code <> '' THEN company_code
+                WHEN vat_code LIKE 'BE%' THEN SUBSTR(vat_code, 3) ELSE vat_code END AS number_key");
+
+        return DB::query()->fromSub($keys, 'candidates')->select(['contact_id', 'missing_numbers', 'missing_contact'])
+            ->selectRaw('CASE WHEN missing_contact = 1 OR missing_numbers = 1 THEN 1 ELSE 0 END AS is_incomplete')
+            ->selectRaw("CASE WHEN (name_key <> '' AND (kind <> 'person' OR surname_key <> '')
+                AND COUNT(*) OVER (PARTITION BY kind, name_key, surname_key) > 1)
+                OR (kind = 'company' AND number_key <> '' AND COUNT(*) OVER (PARTITION BY kind, number_key) > 1)
+                OR (kind = 'company' AND vat_code <> '' AND COUNT(*) OVER (PARTITION BY kind, vat_code) > 1)
+                THEN 1 ELSE 0 END AS is_duplicate");
     }
 
     /**
@@ -157,7 +231,12 @@ final class CatalogService
         }
         $others = $this->query($context, '', 'all')->whereIn('c.id', $otherIds)->get(['c.*', 'p.kind', 'p.name as catalog_name'])->keyBy('id');
 
-        return ['contact' => $this->contact($row), 'addresses' => $addresses->map(fn ($address) => [...$this->address($address), 'isPrimary' => (int) $address->id === (int) $row->primary_address_id])->all(),
+        $contact = $this->contact($row);
+        if ($row->kind === 'company') {
+            $contact += $this->profiles->companyNumbers($context->organisationId, (int) $row->id);
+        }
+
+        return ['contact' => $contact, 'addresses' => $addresses->map(fn ($address) => [...$this->address($address), 'isPrimary' => (int) $address->id === (int) $row->primary_address_id])->all(),
             'counts' => ['addresses' => $addressCount, 'relatedContacts' => $relatedCount], 'pagination' => ['addresses' => ['nextCursor' => $addressPage['nextCursor']], 'relations' => ['nextCursor' => $relationPage['nextCursor']]],
             'parentRelation' => $parent === null ? null : ['id' => $parent->public_id, 'version' => (int) $parent->version, 'otherContact' => $this->ref($others->get($parent->source_contact_id))],
             'relations' => $relations->map(function ($relation) use ($row, $others): array {
@@ -261,6 +340,7 @@ final class CatalogService
                 }
                 DB::table('contacts')->where('id', $row->id)->update([...$values, 'version' => (int) $row->version + 1, 'updated_at' => now()]);
                 DB::table('contact_profiles')->where('organisation_id', $context->organisationId)->where('contact_id', $row->id)->update(['name' => $row->kind === 'person' ? null : $input['name'], 'updated_at' => now()]);
+                $this->profiles->writeCompanyNumbers($context->organisationId, (int) $row->id, $input);
                 $this->profiles->writePrimaryFromLegacy($context->organisationId, (int) $row->id);
                 $this->profiles->invalidateInvitations($context->organisationId, (int) $row->id);
                 if ($row->kind === 'person') {
@@ -311,6 +391,7 @@ final class CatalogService
     {
         $id = DB::table('contacts')->insertGetId(['organisation_id' => $context->organisationId, 'public_id' => (string) Str::uuid7(), ...$this->profileValues($input, $input['kind']), 'version' => 1, 'created_at' => now(), 'updated_at' => now()]);
         $this->profiles->initialize($context->organisationId, $id, $input['kind'], $input['kind'] === 'person' ? null : $input['name']);
+        $this->profiles->writeCompanyNumbers($context->organisationId, $id, $input);
         $publicId = DB::table('contacts')->where('id', $id)->value('public_id');
 
         return $this->find($context, $publicId);

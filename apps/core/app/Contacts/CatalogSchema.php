@@ -35,13 +35,50 @@ final class CatalogSchema
         if (! Schema::hasTable('contacts')) {
             throw new RuntimeException('CONTACT_CATALOG_REQUIRES_CONTACTS');
         }
+        $this->installTables($this->definitions());
+        DB::table('contacts')->orderBy('id')->chunkById(100, function ($contacts): void {
+            foreach ($contacts as $contact) {
+                DB::transaction(function () use ($contact): void {
+                    DB::table('organisations')->where('id', $contact->organisation_id)->lockForUpdate()->firstOrFail();
+                    if (! DB::table('contact_profiles')->where('organisation_id', $contact->organisation_id)->where('contact_id', $contact->id)->exists()) {
+                        (new CatalogProfiles)->initializePerson($contact->organisation_id, (int) $contact->id);
+                    }
+                });
+                $this->point('backfill.contact');
+            }
+        });
+        $this->point('complete');
+    }
+
+    /** Separate migration so historical profiles and their schema remain unchanged. */
+    public function upCompanyNumbers(): void
+    {
+        if (! Schema::hasTable('contact_profiles')) {
+            throw new RuntimeException('CONTACT_COMPANY_NUMBERS_REQUIRE_PROFILES');
+        }
+        $this->installTables([
+            'contact_company_numbers' => static function (Blueprint $table): void {
+                $table->uuid('organisation_id');
+                $table->unsignedBigInteger('contact_id');
+                $table->string('company_number', 40)->nullable();
+                $table->string('vat_number', 40)->nullable();
+                $table->primary(['organisation_id', 'contact_id']);
+                $table->foreign(['organisation_id', 'contact_id'], 'catalog_company_profile_owner')
+                    ->references(['organisation_id', 'contact_id'])->on('contact_profiles')->restrictOnDelete();
+            },
+        ]);
+    }
+
+    /** @param array<string,Closure(Blueprint):void> $tables */
+    private function installTables(array $tables): void
+    {
         $this->guardDriver();
-        foreach ($this->definitions() as $table => $definition) {
+        foreach ($tables as $table => $definition) {
             if (Schema::hasTable($table)) {
                 $this->compare($table, $this->blueprint($table, $definition), true);
             }
         }
-        foreach ($this->definitions() as $table => $definition) {
+        foreach ($tables as $table => $definition) {
             $blueprint = $this->blueprint($table, $definition);
             if (! Schema::hasTable($table)) {
                 foreach ($blueprint->toSql() as $number => $sql) {
@@ -71,18 +108,6 @@ final class CatalogSchema
             }
             $this->compare($table, $this->blueprint($table, $definition), false);
         }
-        DB::table('contacts')->orderBy('id')->chunkById(100, function ($contacts): void {
-            foreach ($contacts as $contact) {
-                DB::transaction(function () use ($contact): void {
-                    DB::table('organisations')->where('id', $contact->organisation_id)->lockForUpdate()->firstOrFail();
-                    if (! DB::table('contact_profiles')->where('organisation_id', $contact->organisation_id)->where('contact_id', $contact->id)->exists()) {
-                        (new CatalogProfiles)->initializePerson($contact->organisation_id, (int) $contact->id);
-                    }
-                });
-                $this->point('backfill.contact');
-            }
-        });
-        $this->point('complete');
     }
 
     private function guardDriver(): void

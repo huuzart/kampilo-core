@@ -101,9 +101,10 @@ final class CatalogFormLocation
         }
         parse_str($parts['query'] ?? '', $query);
 
-        return array_diff(array_keys($query), ['search', 'kind', 'status', 'cursor']) === [] && ! Validator::make($query, [
+        return array_diff(array_keys($query), ['search', 'kind', 'status', 'quality', 'cursor']) === [] && ! Validator::make($query, [
             'search' => ['sometimes', 'string', 'max:100'],
             'kind' => ['sometimes', 'in:person,company,branch'],
+            'quality' => ['sometimes', 'in:duplicate,incomplete'],
             'status' => ['sometimes', 'in:active,archived,all'],
             'cursor' => ['sometimes', 'string', 'max:2048'],
         ])->fails();

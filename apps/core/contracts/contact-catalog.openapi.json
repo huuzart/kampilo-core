@@ -3951,6 +3951,18 @@
                         "type": "string",
                         "maxLength": 255
                     },
+                    "companyNumber": {
+                        "type": ["string", "null"],
+                        "maxLength": 40,
+                        "pattern": "^(?=.*[0-9])[A-Za-z0-9][A-Za-z0-9 ./-]*$",
+                        "description": "Ondernemingsnummer van een bedrijf (kind company)."
+                    },
+                    "vatNumber": {
+                        "type": ["string", "null"],
+                        "maxLength": 40,
+                        "pattern": "^(?=.*[0-9])[A-Za-z0-9][A-Za-z0-9 ./-]*$",
+                        "description": "Btw-nummer van een bedrijf (kind company)."
+                    },
                     "name": {
                         "anyOf": [
                             {
@@ -5118,6 +5130,18 @@
                             "kind": {
                                 "const": "company"
                             },
+                            "companyNumber": {
+                                "type": ["string", "null"],
+                                "maxLength": 40,
+                                "pattern": "^(?=.*[0-9])[A-Za-z0-9][A-Za-z0-9 ./-]*$",
+                                "description": "Ondernemingsnummer van een bedrijf (kind company)."
+                            },
+                            "vatNumber": {
+                                "type": ["string", "null"],
+                                "maxLength": 40,
+                                "pattern": "^(?=.*[0-9])[A-Za-z0-9][A-Za-z0-9 ./-]*$",
+                                "description": "Btw-nummer van een bedrijf (kind company)."
+                            },
                             "name": {
                                 "type": "string",
                                 "maxLength": 255
@@ -5305,6 +5329,18 @@
                                 "type": "integer",
                                 "minimum": 1
                             },
+                            "companyNumber": {
+                                "type": ["string", "null"],
+                                "maxLength": 40,
+                                "pattern": "^(?=.*[0-9])[A-Za-z0-9][A-Za-z0-9 ./-]*$",
+                                "description": "Ondernemingsnummer van een bedrijf (kind company). Weglaten behoudt de bestaande waarde. Gebruik null om te wissen."
+                            },
+                            "vatNumber": {
+                                "type": ["string", "null"],
+                                "maxLength": 40,
+                                "pattern": "^(?=.*[0-9])[A-Za-z0-9][A-Za-z0-9 ./-]*$",
+                                "description": "Btw-nummer van een bedrijf (kind company). Weglaten behoudt de bestaande waarde. Gebruik null om te wissen."
+                            },
                             "name": {
                                 "type": "string",
                                 "maxLength": 255
@@ -5457,6 +5493,18 @@
                             },
                             "kind": {
                                 "const": "company"
+                            },
+                            "companyNumber": {
+                                "type": ["string", "null"],
+                                "maxLength": 40,
+                                "pattern": "^(?=.*[0-9])[A-Za-z0-9][A-Za-z0-9 ./-]*$",
+                                "description": "Ondernemingsnummer van een bedrijf (kind company)."
+                            },
+                            "vatNumber": {
+                                "type": ["string", "null"],
+                                "maxLength": 40,
+                                "pattern": "^(?=.*[0-9])[A-Za-z0-9][A-Za-z0-9 ./-]*$",
+                                "description": "Btw-nummer van een bedrijf (kind company)."
                             },
                             "name": {
                                 "type": "string",

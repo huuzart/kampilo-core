@@ -6,14 +6,14 @@ import { useEffect, useId, useState } from 'react';
 import type { InputHTMLAttributes, ReactNode } from 'react';
 
 export const catalogPanel =
-    'rounded-xl border border-border bg-card p-5 shadow-sm sm:p-7';
+    'min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-7';
 export const catalogSelect =
-    'min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+    'min-h-11 w-full min-w-0 max-w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 export function catalogLocationHeaders(): Record<string, string> {
     const source = new URL(window.location.href);
     const query = new URLSearchParams();
-    for (const key of ['search', 'kind', 'status', 'cursor', 'returnTo', 'address', 'addressCursor', 'relationCursor']) {
+    for (const key of ['search', 'kind', 'status', 'quality', 'cursor', 'returnTo', 'address', 'addressCursor', 'relationCursor']) {
         const value = source.searchParams.get(key);
         if (value) query.set(key, value);
     }
@@ -38,14 +38,16 @@ export function catalogMfaConfirmationUrl(pathname: string) {
 export function CatalogField({
     label,
     error,
+    fullRow = false,
     ...input
 }: InputHTMLAttributes<HTMLInputElement> & {
     label: string;
     error?: string;
+    fullRow?: boolean;
 }) {
     const id = useId();
     return (
-        <div className="min-w-0 space-y-2">
+        <div className={fullRow ? 'col-span-full min-w-0 space-y-2' : 'min-w-0 space-y-2'}>
             <Label htmlFor={id}>
                 {label}
                 {input.required ? ' *' : ''}
