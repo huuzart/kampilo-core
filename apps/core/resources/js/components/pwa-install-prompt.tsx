@@ -1,5 +1,5 @@
 import { Download, MonitorSmartphone } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -10,6 +10,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { allowsPreferences, subscribeCookieChoice } from '@/lib/cookie-preferences';
 import { Label } from '@/components/ui/label';
 import {
     deferPwaPrompt,
@@ -21,12 +22,18 @@ import {
 
 export default function PwaInstallPrompt() {
     const state = usePwaInstall();
+    const enabled = useSyncExternalStore(subscribeCookieChoice, allowsPreferences, () => false);
     const [open, setOpen] = useState(false);
     const [neverShow, setNeverShow] = useState(false);
     const [savingFailed, setSavingFailed] = useState(false);
     const [installing, setInstalling] = useState(false);
 
     useEffect(() => {
+        if (!enabled) {
+            setOpen(false);
+            setNeverShow(false);
+            return;
+        }
         if (
             state.platform === 'installed' ||
             state.platform === 'unsupported' ||
@@ -37,11 +44,12 @@ export default function PwaInstallPrompt() {
             return;
         }
         const timer = window.setTimeout(() => {
+            if (!allowsPreferences()) return;
             markPwaPromptShown();
             setOpen(true);
         }, 15000);
         return () => window.clearTimeout(timer);
-    }, [state]);
+    }, [enabled, state]);
 
     const rememberClose = () => {
         if (neverShow) {
@@ -65,7 +73,7 @@ export default function PwaInstallPrompt() {
 
     return (
         <Dialog
-            open={open}
+            open={enabled && open}
             onOpenChange={(next) => {
                 if (!next && open && !installing) rememberClose();
                 setOpen(next);

@@ -1,3 +1,4 @@
+import { PrivacyLinks } from '@/components/cookie-banner';
 import { PageHelp } from '@/components/page-help';
 import { KampiloBrand } from '@kampilo/ui';
 import type { AuthLayoutProps } from '@/types';
@@ -33,6 +34,7 @@ export default function AuthSimpleLayout({
                 <p className="mt-6 text-sm text-muted-foreground">
                     Besloten omgeving. Toegang via een bestaand account.
                 </p>
+                <PrivacyLinks />
             </div>
         </div>
     );

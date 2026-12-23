@@ -1,6 +1,7 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import type { ComponentType } from 'react';
+import { CookieBanner } from '@/components/cookie-banner';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -40,6 +41,7 @@ void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
+            case name.startsWith('legal/'):
             case name === 'demo/request':
             case name.startsWith('install/'):
             case name === 'invitations/accept':
@@ -58,6 +60,7 @@ void createInertiaApp({
         rememberWorkspacePage(page, true);
         return (
             <TooltipProvider delayDuration={0}>
+                <CookieBanner />
                 {app}
                 <Toaster />
             </TooltipProvider>

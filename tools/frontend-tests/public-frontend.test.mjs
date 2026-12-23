@@ -8,6 +8,11 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const ts = require('typescript');
 const icon = (name) => () => React.createElement('span', { 'data-icon': name });
+// These regression tests cover restored settings after opting in.
+const optedIn = {
+    allowsPreferences: () => true,
+    subscribeCookieChoice: () => () => {},
+};
 const stubs = {
     '@inertiajs/react': { Link: ({ href, children }) => React.createElement('a', { href }, children) },
     '@kampilo/ui': { EmptyState: ({ title }) => React.createElement('h2', null, title) },
@@ -73,7 +78,10 @@ function trailModule() {
         removeItem: () => { value = undefined; },
     };
     const api = {};
-    new Function('exports', 'sessionStorage', 'location', outputText)(api, session, { origin: 'https://example.test' });
+    const resolve = (name) => name === '@/lib/cookie-preferences' ? optedIn : require(name);
+    new Function('require', 'exports', 'sessionStorage', 'location', outputText)(
+        resolve, api, session, { origin: 'https://example.test' },
+    );
     return { ...api, session };
 }
 
@@ -277,7 +285,8 @@ test('palette survives a reload independently of dark mode and falls back safely
         const root = { dataset: {}, style: {}, classList: { toggle() {} } };
         const document = { documentElement: root, querySelector: () => null };
         new Function('require', 'exports', 'window', 'document', 'getComputedStyle', outputText)(
-            () => ({ useSyncExternalStore: (_, read) => read() }), api, window, document, () => ({ getPropertyValue: () => '' }),
+            (name) => name === '@/lib/cookie-preferences' ? optedIn : { useSyncExternalStore: (_, read) => read() },
+            api, window, document, () => ({ getPropertyValue: () => '' }),
         );
         api.initializeTheme();
         return { ...api, root };

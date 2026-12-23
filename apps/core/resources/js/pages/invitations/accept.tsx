@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { SectionHeading, StatusPill } from '@kampilo/ui';
 import { Button } from '@kampilo/ui/components/button';
 import { Check, ShieldCheck } from 'lucide-react';
+import { PrivacyLinks } from '@/components/cookie-banner';
 import OnboardingLayout from '@/components/onboarding/onboarding-layout';
 
 type Props = {
@@ -89,6 +90,11 @@ export default function AcceptInvitation({ invitation, acceptUrl }: Props) {
                         controleren.
                     </p>
                 )}
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                    Bij aanvaarding koppelen we je account aan {invitation.organisation.name}.
+                    Vraag de vereniging waarvoor ze je gegevens gebruikt en met wie ze die deelt.
+                </p>
+                <PrivacyLinks />
                 <div className="flex flex-wrap items-center gap-3">
                     <Button
                         type="submit"

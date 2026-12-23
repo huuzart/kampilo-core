@@ -16,7 +16,11 @@
                 const appearance = '{{ $appearance ?? "system" }}';
 
                 try {
-                    const saved = localStorage.getItem('kampilo.palette');
+                    const choices = document.cookie.split(';').map(part => part.trim())
+                        .filter(part => part.startsWith('kampilo_choice='));
+                    const saved = choices.length === 1 && choices[0] === 'kampilo_choice=v1.preferences'
+                        ? localStorage.getItem('kampilo.palette')
+                        : null;
                     const palette = saved === 'forest' ? 'gone-fishin' : saved === 'coast' ? 'seaside' : saved;
                     if (['campfire', 'gone-fishin', 'desert', 'mountain-air', 'canyon', 'sunrise', 'sequoia', 'garden', 'seaside'].includes(palette)) {
                         document.documentElement.dataset.palette = palette;

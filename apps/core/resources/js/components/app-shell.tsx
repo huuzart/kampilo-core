@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { allowsPreferences } from '@/lib/cookie-preferences';
 import type { AppVariant } from '@/types';
 
 type Props = {
@@ -17,5 +18,5 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
         );
     }
 
-    return <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>;
+    return <SidebarProvider defaultOpen={isOpen} canPersistOpen={allowsPreferences}>{children}</SidebarProvider>;
 }

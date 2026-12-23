@@ -2,9 +2,15 @@
 
 use App\Http\Controllers\DemoRequestController;
 use App\Http\Controllers\OrganisationController;
+use App\Http\Controllers\PrivacyController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DemoRequestController::class, 'index'])->name('home');
+Route::get('/privacy', [PrivacyController::class, 'privacy'])->name('privacy');
+Route::get('/cookies', [PrivacyController::class, 'cookies'])->name('cookies');
+Route::redirect('/gdpr', '/privacy');
+Route::redirect('/privacybeleid', '/privacy');
+Route::redirect('/cookiebeleid', '/cookies');
 Route::post('/demo-requests', [DemoRequestController::class, 'store'])->middleware('throttle:5,1')->name('demo-requests.store');
 Route::post('/api/v1/demo-requests', [DemoRequestController::class, 'store'])->middleware('throttle:5,1')->name('demo-requests.api.store');
 

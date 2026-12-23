@@ -1,7 +1,7 @@
 name: Kampilo Core
 on:
   push:
-    branches: [main, 'codex/proviand-workspace-menu', 'codex/crew', 'codex/php84-patch-compatibility', 'codex/kampilo-module-layout', 'codex/memo-kennisbank', 'codex/authentication-audit-01x']
+    branches: [main, 'codex/proviand-workspace-menu', 'codex/crew', 'codex/php84-patch-compatibility', 'codex/kampilo-module-layout', 'codex/memo-kennisbank', 'codex/authentication-audit-01x', 'codex/privacy-cookies-01x']
   pull_request:
     branches: [main]
 
@@ -91,6 +91,23 @@ jobs:
           pnpm --filter @kampilo/ui types:check
           pnpm --filter @kampilo/core types:check
           pnpm --filter @kampilo/ui test
+      - name: Exercise cookie choices and public privacy pages in Chrome
+        timeout-minutes: 4
+        run: |
+          export APP_ENV=testing APP_URL=http://127.0.0.1:8137 CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync MAIL_MAILER=array
+          export DB_CONNECTION=sqlite DB_DATABASE=:memory: KAMPILO_ORGANISATION_MANAGEMENT=local
+          export APP_KEY="base64:$(openssl rand -base64 32)"
+          export CHROME_PATH="$(command -v google-chrome)"
+          test -x "$CHROME_PATH"
+          probe="$RUNNER_TEMP/privacy-check"
+          mkdir -m 700 "$probe"
+          npm install --prefix "$probe" --ignore-scripts --no-audit --no-fund --no-save playwright-core@1.58.2
+          cp ci/privacy-browser.mjs "$probe/"
+          php -S 127.0.0.1:8137 -t apps/core/public > "$probe/server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --retry 5 --retry-connrefused -fsS -o /dev/null "$APP_URL/up"
+          node "$probe/privacy-browser.mjs"
       - name: Check standalone PHP source
         run: |
           pint --test packages/core-contracts/src/RichText apps/core/tests/Unit/RichTextDocumentTest.php

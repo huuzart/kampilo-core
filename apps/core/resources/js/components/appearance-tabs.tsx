@@ -1,8 +1,9 @@
 import type { LucideIcon } from 'lucide-react';
 import { Monitor, Moon, Sun } from 'lucide-react';
-import { useId, type HTMLAttributes } from 'react';
+import { useId, useSyncExternalStore, type HTMLAttributes } from 'react';
 import type { Appearance, Palette } from '@/hooks/use-appearance';
 import { palettes, useAppearance, usePalette } from '@/hooks/use-appearance';
+import { allowsPreferences, subscribeCookieChoice } from '@/lib/cookie-preferences';
 import { cn } from '@/lib/utils';
 
 export default function AppearanceToggleTab({
@@ -49,6 +50,7 @@ export default function AppearanceToggleTab({
 export function PalettePicker() {
     const { palette, updatePalette, unsaved } = usePalette();
     const group = useId();
+    const enabled = useSyncExternalStore(subscribeCookieChoice, allowsPreferences, () => false);
 
     return (
         <fieldset className="min-w-0 space-y-3">
@@ -78,7 +80,9 @@ export function PalettePicker() {
                 })}
             </div>
             <p className="text-sm text-muted-foreground" role="status">
-                {unsaved
+                {!enabled
+                    ? 'Je keuze blijft actief tot je herlaadt. Sta voorkeuren toe om ze op dit toestel te bewaren.'
+                    : unsaved
                     ? 'Je browser blokkeert opslag. Dit palet blijft actief tot je de pagina herlaadt.'
                     : 'Je keuze geldt meteen voor alle schermen van Kampilo Core in deze browser.'}
             </p>

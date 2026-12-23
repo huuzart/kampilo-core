@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { EmptyState, WebPushAvailability } from '@kampilo/ui';
 import { ChevronRight, Mail } from 'lucide-react';
 import AppearanceTabs, { PalettePicker } from '@/components/appearance-tabs';
+import { PrivacyLinks } from '@/components/cookie-banner';
 import PwaInstallSettings from '@/components/pwa-install-settings';
 
 type Props = {
@@ -36,6 +37,13 @@ export default function Preferences({ organisationPreferences }: Props) {
                     </div>
                     <AppearanceTabs aria-label="Kleurthema" />
                     <PalettePicker />
+                </section>
+                <section aria-labelledby="privacy-heading" className="space-y-2">
+                    <h2 id="privacy-heading" className="text-xl font-semibold">Privacy en cookies</h2>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                        Bekijk je rechten en bepaal welke voorkeuren deze browser mag onthouden.
+                    </p>
+                    <PrivacyLinks />
                 </section>
                 <section
                     aria-labelledby="organisation-preferences-heading"

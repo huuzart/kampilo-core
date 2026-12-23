@@ -39,7 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['kampilo.mfa' => RequirePrivilegedMfa::class, 'identity.ready' => IdentityReady::class]);
         $middleware->redirectGuestsTo(fn (Request $request): string => is_string($request->attributes->get('kampilo.host_organisation_id')) ? 'https://'.$request->getHost().'/login' : route('login'));
         $middleware->authenticateSessions();
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'kampilo_choice']);
         // Rich-text text nodes are content: leading/trailing spaces are not form noise.
         $middleware->trimStrings(except: ['descriptionRichText.*']);
 

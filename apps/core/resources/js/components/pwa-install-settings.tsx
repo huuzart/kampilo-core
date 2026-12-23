@@ -1,5 +1,6 @@
 import { Download, RotateCcw } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import { allowsPreferences, subscribeCookieChoice } from '@/lib/cookie-preferences';
 import { Button } from '@/components/ui/button';
 import {
     requestPwaInstallation,
@@ -9,6 +10,7 @@ import {
 
 export default function PwaInstallSettings() {
     const state = usePwaInstall();
+    const enabled = useSyncExternalStore(subscribeCookieChoice, allowsPreferences, () => false);
     const [message, setMessage] = useState<string | null>(null);
     const [installing, setInstalling] = useState(false);
 
@@ -73,19 +75,21 @@ export default function PwaInstallSettings() {
                             : 'Kampilo installeren'}
                     </Button>
                 )}
-                <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                        resetPwaPromptPreference();
-                        setMessage(
-                            'De installatiehulp mag opnieuw worden getoond.',
-                        );
-                    }}
-                >
-                    <RotateCcw aria-hidden="true" />
-                    Installatiehulp opnieuw tonen
-                </Button>
+                {enabled && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                            resetPwaPromptPreference();
+                            setMessage(
+                                'De installatiehulp mag opnieuw worden getoond.',
+                            );
+                        }}
+                    >
+                        <RotateCcw aria-hidden="true" />
+                        Installatiehulp opnieuw tonen
+                    </Button>
+                )}
             </div>
             {message && (
                 <p role="status" className="text-sm">

@@ -52,6 +52,7 @@ function SidebarProvider({
     defaultOpen = true,
     open: openProp,
     onOpenChange: setOpenProp,
+    canPersistOpen,
     className,
     style,
     children,
@@ -60,6 +61,7 @@ function SidebarProvider({
     defaultOpen?: boolean;
     open?: boolean;
     onOpenChange?: (open: boolean) => void;
+    canPersistOpen?: () => boolean;
 }) {
     const isMobile = useIsMobile();
     const triggerRef = React.useRef<HTMLButtonElement>(null);
@@ -78,10 +80,15 @@ function SidebarProvider({
                 _setOpen(openState);
             }
 
-            // This sets the cookie to keep the sidebar state.
-            document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+            // The host can require an explicit choice without disabling the sidebar.
+            if (canPersistOpen?.() ?? true) {
+                try {
+                    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+                    document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; Path=/; Max-Age=${SIDEBAR_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
+                } catch { /* The in-memory sidebar remains usable. */ }
+            }
         },
-        [setOpenProp, open],
+        [setOpenProp, open, canPersistOpen],
     );
 
     // Helper to toggle the sidebar.

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { allowsPreferences, subscribeCookieChoice } from '@/lib/cookie-preferences';
 
 export type ResolvedAppearance = 'light' | 'dark';
 export type Appearance = ResolvedAppearance | 'system';
@@ -48,6 +49,7 @@ const listeners = new Set<() => void>();
 let currentAppearance: Appearance = 'system';
 let currentPalette: Palette = 'campfire';
 let temporary = false;
+let temporaryAppearance = false;
 
 function subscribe(callback: () => void) {
     listeners.add(callback);
@@ -55,6 +57,7 @@ function subscribe(callback: () => void) {
 }
 
 function read(key: string) {
+    if (!allowsPreferences()) return null;
     try {
         return window.localStorage.getItem(key);
     } catch {
@@ -63,6 +66,7 @@ function read(key: string) {
 }
 
 function store(key: string, value: string) {
+    if (!allowsPreferences()) return false;
     try {
         window.localStorage.setItem(key, value);
         return true;
@@ -101,13 +105,19 @@ function applyTheme() {
 }
 
 function syncPreference(event: StorageEvent) {
+    if (!allowsPreferences()) return;
     if (event.key !== null && event.key !== paletteKey && event.key !== 'appearance') return;
-    if (event.storageArea !== window.localStorage) return;
+    try {
+        if (event.storageArea !== window.localStorage) return;
+    } catch { return; }
     if (event.key !== 'appearance') {
         currentPalette = paletteOf(read(paletteKey));
         temporary = false;
     }
-    if (event.key !== paletteKey) currentAppearance = appearanceOf(read('appearance'));
+    if (event.key !== paletteKey) {
+        currentAppearance = appearanceOf(read('appearance'));
+        temporaryAppearance = false;
+    }
     applyTheme();
 }
 
@@ -118,16 +128,35 @@ export function initializeTheme() {
     applyTheme();
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
     window.addEventListener('storage', syncPreference);
+    subscribeCookieChoice(() => {
+        if (allowsPreferences()) {
+            if (temporary) temporary = !store(paletteKey, currentPalette);
+            else currentPalette = paletteOf(read(paletteKey));
+            if (temporaryAppearance) saveAppearance(currentAppearance);
+            else currentAppearance = appearanceOf(read('appearance'));
+        } else {
+            // Keep the current colours on screen even after the saved values are cleared.
+            temporary ||= currentPalette !== 'campfire';
+            temporaryAppearance ||= currentAppearance !== 'system';
+        }
+        applyTheme();
+    });
+}
+
+function saveAppearance(mode: Appearance) {
+    temporaryAppearance = !store('appearance', mode);
+    if (!allowsPreferences()) return;
+    try {
+        const secure = window.location?.protocol === 'https:' ? '; Secure' : '';
+        document.cookie = `appearance=${mode};path=/;max-age=31536000;SameSite=Lax${secure}`;
+    } catch {
+        // Cookies may be unavailable even when storage is allowed.
+    }
 }
 
 function updateAppearance(mode: Appearance) {
     currentAppearance = mode;
-    store('appearance', mode);
-    try {
-        document.cookie = `appearance=${mode};path=/;max-age=31536000;SameSite=Lax`;
-    } catch {
-        // Cookies may be unavailable even when storage is allowed.
-    }
+    saveAppearance(mode);
     applyTheme();
 }
 

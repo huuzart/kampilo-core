@@ -1,3 +1,4 @@
+import { PrivacyLinks } from '@/components/cookie-banner';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ContextHelp } from '@kampilo/ui';
 import { helpTopics } from '@/help/topics';
@@ -237,7 +238,10 @@ export default function DemoRequest({
                                 <p className="text-xs leading-relaxed text-muted-foreground">
                                     We gebruiken je gegevens alleen om je
                                     demo-aanvraag op te volgen. Je ontvangt
-                                    hierdoor geen nieuwsbrieven.
+                                    hierdoor geen nieuwsbrieven.{' '}
+                                    <a className="underline underline-offset-4" href="/privacy" target="_blank" rel="noopener noreferrer">
+                                        Lees hoe we je gegevens gebruiken (nieuw tabblad).
+                                    </a>
                                 </p>
                             </form>
                         )}
@@ -257,6 +261,7 @@ export default function DemoRequest({
                     >
                         Meld aan bij jouw werkplek.
                     </Link>
+                    <PrivacyLinks />
                 </footer>
             </div>
         </>
